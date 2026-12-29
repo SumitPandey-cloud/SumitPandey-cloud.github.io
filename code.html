@@ -10,30 +10,71 @@
 <meta property="og:description" content="Computer vision, speech and browser projects by Sumit Pandey, B.Tech student at Symbiosis Institute of Technology (SIT), Pune. Code on GitHub.">
 <meta property="og:url" content="https://sumitpandey-cloud.github.io/code.html">
 <meta property="og:type" content="website">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23eef2f1' d='M0 0h16v32H0z'/%3E%3Cpath fill='%23123a32' d='M16 0h16v32H16z'/%3E%3C/svg%3E">
-<link rel="preload" href="instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:image" content="https://sumitpandey-cloud.github.io/share.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%231d1d1f' stroke-width='7'/%3E%3C/svg%3E">
+<link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
-<body class="code">
-<header class="wrap bar"><a href="./">Sumit Pandey</a><nav aria-label="Main"><a href="business.html">Business</a><a href="code.html" aria-current="page">Code</a></nav></header>
-<main class="wrap" style="view-transition-name:code">
-<div class="lead">
-  <h1>I build software that sees, listens and checks.</h1>
-  <p>Mostly Python, mostly computer vision. These are the projects I've built at Symbiosis Institute of Technology, Pune, and on my own.</p>
-  <div class="acts"><a href="https://github.com/SumitPandey-cloud">My GitHub profile</a><a href="https://github.com/SumitPandey-cloud?tab=repositories">All repositories</a></div>
+<body class="dark">
+<header class="nav"><div><a class="me" href="./">Sumit Pandey</a><nav aria-label="Main"><a href="business.html">Business</a><a href="code.html" aria-current="page">Code</a></nav></div></header>
+<main>
+<section class="black"><div class="in mid top">
+  <h1>Software that pays attention.</h1>
+  <p class="sub">Four projects that see, listen and remember. Built mostly in Python.</p>
 </div>
-<section><h2>Projects</h2><div>
-<article class="item project"><h3>PPE compliance monitoring</h3><p>Factory and construction workers must wear helmets and high-visibility vests, but supervisors can't watch everyone. This camera system does the watching and alerts them only when something is missing.</p><p>Each worker is tracked from frame to frame and matched to their own equipment. A violation counts only after it lasts a short time, so one missed detection doesn't raise a false alarm.</p><dl><dt>Role</dt><dd>B.Tech final-year project, team of four</dd><dt>When</dt><dd>April to November 2026</dd><dt>Detection</dt><dd>YOLOv8, fine-tuned on 516 labelled images</dd><dt>Tracking</dt><dd>ByteTrack</dd><dt>Alerts</dt><dd>On-site buzzer, status display, and an email with a photo</dd><dt>Dashboard</dt><dd>Password-protected live view and violation history</dd><dt>Code</dt><dd>Not public</dd></dl></article><article class="item project"><h3>DroneAI SecureEye</h3><p>A surveillance system that recognises enrolled faces and detects weapons in live video. When it finds a threat, it sends an alert with a photo to Telegram.</p><p>I led development: the AI pipeline, the backend and the deployment. The system zooms in to confirm a weapon before it raises an alert.</p><dl><dt>Role</dt><dd>Lead developer, team of four at SIT Pune</dd><dt>When</dt><dd>January to April 2026</dd><dt>Training data</dt><dd>22,257 images</dd><dt>Weapon detection</dt><dd>80.9% mAP@50, 79.3% precision, 82.3% recall</dd><dt>Face recognition</dt><dd>97.4% standing still, 91.2% walking</dd><dt>Built with</dt><dd>Python, YOLOv8, InsightFace, OpenCV, Flask</dd><dt>Results from</dt><dd>Our own tests</dd></dl><div class="links"><a href="https://github.com/SumitPandey-cloud/DroneAI-SecureEye">DroneAI SecureEye on GitHub</a></div></article><article class="item project"><h3>MailIntel AI</h3><p>A Chrome extension that warns you inside Gmail when you've already emailed someone. It shows how many times, the latest date and the subject.</p><p>It has read-only access to Gmail. It looks only at message details such as recipient, subject and date, and sends nothing to any server except Google's.</p><dl><dt>Role</dt><dd>Solo project</dd><dt>Status</dt><dd>Early version, 0.1.0</dd><dt>Built with</dt><dd>JavaScript, Chrome extension, Gmail API</dd><dt>Tests</dt><dd>Automated tests for the email history logic</dd></dl><div class="links"><a href="https://github.com/SumitPandey-cloud/gmail-already-emailed">MailIntel AI on GitHub</a></div></article><article class="item project"><h3>Speech Emotion Recognition</h3><p>A web app that takes a short voice recording and scores it for eight emotions: angry, calm, disgust, fearful, happy, neutral, sad and surprised.</p><p>I moved the trained network to plain NumPy and SciPy, so the server runs without TensorFlow and needs less memory.</p><dl><dt>Role</dt><dd>Solo project</dd><dt>Model</dt><dd>Convolutional neural network on 180 audio features</dd><dt>Built with</dt><dd>Python, Librosa, NumPy, SciPy, Flask</dd></dl><div class="links"><a href="https://github.com/SumitPandey-cloud/Speech-Emotion-Recognition">Speech Emotion Recognition on GitHub</a></div></article></div></section>
-<section><h2>Tools I've used</h2><dl style="margin-top:0">
-<dt>Languages</dt><dd>Python, JavaScript</dd>
-<dt>Computer vision</dt><dd>YOLOv8, InsightFace, OpenCV, ByteTrack</dd>
-<dt>Audio</dt><dd>Librosa</dd>
-<dt>Machine learning</dt><dd>scikit-learn, NumPy, SciPy, ONNX Runtime</dd>
-<dt>Web</dt><dd>Flask, Chrome extensions, Gmail API, Telegram Bot API</dd>
-</dl></section>
-<section><h2>Education</h2><div><div class="item"><h3>B.Tech, Electronics and Telecommunication</h3><p>Symbiosis Institute of Technology (SIT), Pune</p><p class="quiet">August 2023 to June 2027</p></div><div class="item"><h3>Network Technician Career Path</h3><p>Cisco certificate</p><p><span class="quiet">April 2026</span></p></div></div></section>
-<section><h2>Get in touch</h2><div class="text"><p>Found a bug or have an idea? Open an issue on the project's GitHub page. For anything else, message me on LinkedIn.</p><div class="links"><a href="https://github.com/SumitPandey-cloud">SumitPandey-cloud on GitHub</a><a href="https://www.linkedin.com/in/sumit-pandey-197245293/">Sumit Pandey on LinkedIn</a></div></div></section>
+<ul class="jump">
+  <li><a href="#droneai"><img class="" src="drone.webp" width="1500" height="619" alt="">DroneAI</a></li><li><a href="#ppe"><img class="" src="helmet.webp" width="1186" height="949" alt="">PPE Monitoring</a></li><li><a href="#mailintel"><img class="" src="mail.webp" width="1101" height="998" alt="">MailIntel AI</a></li><li><a href="#speech"><img class="" src="wave.webp" width="1500" height="501" alt="">Speech Emotion</a></li>
+</ul></section>
+<section class="chap black mid" id="droneai"><div class="in">
+  <p class="name">DroneAI SecureEye</p><h2>Sees the threat. Sends the alert.</h2>
+  <p class="sub">Live video that recognises faces, detects weapons and sends a photo to Telegram.</p>
+  <img class="shot wide" src="drone.webp" width="1500" height="619" alt="3D illustration of a camera drone" loading="lazy">
+  <div class="nums"><p><b>80.9%</b><span>weapon detection, mAP@50</span></p><p><b>97.4%</b><span>face recognition, standing still</span></p><p><b>22,257</b><span>training images</span></p></div>
+  <p class="note">Results from our own tests. Face recognition was 91.2% for people walking.</p>
+  <div style="height:3.5rem"></div>
+  <div class="tiles"><div><h3>A second look, automatically</h3><p>It zooms in to confirm a weapon before raising an alert.</p></div><div><h3>Your team, recognised</h3><p>Enrolled faces are identified, so a familiar person is shown as known.</p></div><div><h3>Everything in one view</h3><p>A web dashboard shows the live feed, alert history and statistics.</p></div></div>
+  <p class="note">I was lead developer in a team of four at SIT Pune.</p>
+  <a class="pill" href="https://github.com/SumitPandey-cloud/DroneAI-SecureEye">View on GitHub</a>
+</div></section>
+<section class="chap fog mid" id="ppe"><div class="in">
+  <p class="name">PPE Monitoring</p><h2>Safety that never blinks.</h2>
+  <p class="sub">A camera system for factories and sites that spots a missing helmet or high-visibility vest.</p>
+  <img class="shot" src="helmet.webp" width="1186" height="949" alt="3D illustration of a yellow safety helmet" loading="lazy">
+  <div class="tiles"><div><h3>Follows each worker</h3><p>ByteTrack keeps track of every person and matches them to their own equipment.</p></div><div><h3>Waits before it warns</h3><p>A violation has to last a moment, so one missed frame doesn't cause a false alarm.</p></div><div><h3>Tells the right person</h3><p>A buzzer sounds on site, and the safety officer gets an email with a photo.</p></div></div>
+  <p class="note">B.Tech final-year project, built by a team of four with YOLOv8, fine-tuned on 516 labelled images. The code isn't public.</p>
+</div></section>
+<section class="chap white mid" id="mailintel"><div class="in">
+  <p class="name">MailIntel AI</p><h2>Already emailed? You'll know.</h2>
+  <p class="sub">A Chrome extension that checks your Sent mail while you write, and tells you if you've contacted someone before.</p>
+  <img class="shot" src="mail.webp" width="1101" height="998" alt="3D illustration of blue envelopes with a red badge showing 3" loading="lazy">
+  <div class="tiles"><div><h3>The whole story</h3><p>See how many times you wrote, the latest date and the subject.</p></div><div><h3>Never in your way</h3><p>It warns you. It never blocks you from sending.</p></div><div><h3>Private by design</h3><p>Read-only access, and nothing is sent to any server except Google's.</p></div></div>
+  <a class="pill" href="https://github.com/SumitPandey-cloud/gmail-already-emailed">View on GitHub</a>
+</div></section>
+<section class="chap black mid" id="speech"><div class="in">
+  <p class="name">Speech Emotion Recognition</p><h2>It's how you say it.</h2>
+  <p class="sub">Upload a short voice recording and see how it scores for eight emotions.</p>
+  <img class="shot wide" src="wave.webp" width="1500" height="501" alt="3D illustration of a colourful sound wave" loading="lazy">
+  <ul class="feels"><li style="color:#ff5a5f">Angry</li><li style="color:#4cc3e8">Calm</li><li style="color:#c4d64a">Disgust</li><li style="color:#b98af5">Fearful</li><li style="color:#ffc53d">Happy</li><li style="color:#c7c7cc">Neutral</li><li style="color:#6b95ff">Sad</li><li style="color:#ff9142">Surprised</li></ul>
+  <div class="nums"><p><b>8</b><span>emotions</span></p><p><b>3 sec</b><span>of audio is all it uses</span></p><p><b>180</b><span>audio features per recording</span></p></div>
+  <p class="note">The neural network runs on NumPy and SciPy, so the server doesn't need TensorFlow.</p>
+  <a class="pill" href="https://github.com/SumitPandey-cloud/Speech-Emotion-Recognition">View on GitHub</a>
+</div></section>
+<section class="chap white left"><div class="in">
+  <h2>Side by side</h2>
+  <div class="scroll" tabindex="0" role="region" aria-label="Project comparison"><table>
+  <thead><tr><td></td><th scope="col">DroneAI SecureEye</th><th scope="col">PPE Monitoring</th><th scope="col">MailIntel AI</th><th scope="col">Speech Emotion</th></tr></thead><tbody>
+  <tr><th scope="row">Role</th><td>Lead developer, team of four</td><td>Team of four</td><td>Solo</td><td>Solo</td></tr>
+  <tr><th scope="row">When</th><td>January to April 2026</td><td>April to November 2026</td><td>December 2026</td><td>April 2026</td></tr>
+  <tr><th scope="row">Built with</th><td>Python, YOLOv8, InsightFace, OpenCV, Flask</td><td>YOLOv8, ByteTrack</td><td>JavaScript, Chrome extension, Gmail API</td><td>Python, Librosa, NumPy, SciPy, Flask</td></tr>
+  <tr><th scope="row">Code</th><td><a href="https://github.com/SumitPandey-cloud/DroneAI-SecureEye">DroneAI on GitHub</a></td><td>Not public</td><td><a href="https://github.com/SumitPandey-cloud/gmail-already-emailed">MailIntel on GitHub</a></td><td><a href="https://github.com/SumitPandey-cloud/Speech-Emotion-Recognition">Speech Emotion on GitHub</a></td></tr>
+  </tbody></table></div>
+</div></section>
+<section class="chap fog mid"><div class="in">
+  <h2>See how it's made.</h2>
+  <p class="sub">Read the code, report a bug or suggest an idea.</p>
+  <a class="pill" href="https://github.com/SumitPandey-cloud">Visit my GitHub</a>
+</div></section>
 </main>
-<footer class="wrap"><span>Sumit Pandey, Pune, India</span><a href="business.html">Go to my business side</a></footer>
+<footer><div class="in"><span>Sumit Pandey, Pune, India</span><a href="https://www.linkedin.com/in/sumit-pandey-197245293/">LinkedIn</a><a href="https://github.com/SumitPandey-cloud">GitHub</a></div></footer>
 </body>
 </html>
