@@ -18,60 +18,118 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap" rel="stylesheet">
 <style>
-:root{--sky:#dfe6ee;--ink:#17263c;--soft:#42546d;--box:#ffc21a;--link:#0a4a9e;--line:#b3c0cf}
+:root{--sky:#dfe6ee;--ink:#17263c;--soft:#3d4f68;--box:#ffc21a;--link:#0a4a9e;--line:#a9b8c9;--out:cubic-bezier(.2,.9,.25,1)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--sky);color:var(--ink);font:400 1.125rem/1.6 Archivo,"Segoe UI",sans-serif}
-.wrap{max-width:62rem;margin-inline:auto;padding-inline:1.5rem}
+html{scroll-behavior:smooth;background:var(--sky)}
+body{margin:0;color:var(--ink);font:400 1.125rem/1.6 Archivo,"Segoe UI",sans-serif;overflow-x:hidden}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:0;opacity:0;transition:opacity 1s}
+.ready #sky{opacity:1}
+.page{position:relative;z-index:1}
+.wrap{max-width:74rem;margin-inline:auto;padding-inline:clamp(1.25rem,4vw,3rem)}
 a{color:var(--link);text-underline-offset:.18em}
-a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
-header{padding-block:clamp(3rem,9vw,6.5rem) clamp(3rem,7vw,5rem)}
-.found{display:inline-block;max-width:100%}
-.found p{margin:0;width:fit-content;background:var(--box);padding:.3rem .8rem;font-weight:600;line-height:1.35}
-h1{margin:0;border:6px solid var(--box);padding:.12em .28em .16em;font-size:clamp(2.7rem,11vw,7.25rem);line-height:.98;font-weight:750;font-stretch:112%;letter-spacing:-.03em}
-.intro{max-width:38rem;margin:2.2rem 0 0;font-size:1.3rem;line-height:1.5}
-.links{display:flex;flex-wrap:wrap;gap:.4rem 1.75rem;margin:1.4rem 0 0;font-weight:600}
-h2{margin:0 0 .5rem;font-size:1.9rem;line-height:1.15;font-weight:700;letter-spacing:-.015em}
-article{display:grid;grid-template-columns:minmax(0,17rem) minmax(0,1fr);gap:.4rem 3rem;padding:2.2rem 0;border-top:1px solid var(--line)}
-article h3{margin:0;font-size:1.5rem;line-height:1.2;font-weight:700}
-article p{margin:0 0 .9rem;max-width:36rem}
-.with{color:var(--soft);font-size:1rem;line-height:1.5;margin:.5rem 0 0}
-section{padding-bottom:3.5rem}
-.about p{max-width:38rem;margin:0 0 1rem}
-footer{border-top:1px solid var(--line);padding-block:1.6rem 3rem;color:var(--soft);font-size:1rem}
-@media(max-width:44rem){article{grid-template-columns:1fr}.with{margin-bottom:.6rem}h1{border-width:4px}.intro{font-size:1.15rem}}
+a:focus-visible,button:focus-visible{outline:3px solid currentColor;outline-offset:4px}
+header{min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding-block:5rem 4rem}
+.role{margin:0;width:fit-content;background:var(--box);padding:.3rem .8rem;font-weight:600;line-height:1.35}
+h1{margin:0;width:fit-content;max-width:100%;border:6px solid var(--box);padding:.1em .22em .14em;font-size:clamp(2.2rem,11vw,9rem);white-space:nowrap;line-height:.95;font-weight:780;font-stretch:112%;letter-spacing:-.035em}
+.live h1{border-color:transparent}
+.live .role{background:none;padding-left:0}
+h1 span{display:inline-block}
+.live h1 span{animation:drop .9s var(--out) backwards;animation-delay:calc(var(--i)*55ms)}
+@keyframes drop{from{transform:translateY(-120vh) rotate(calc((var(--i) - 5)*14deg))}}
+.intro{max-width:34rem;margin:2rem 0 0;font-size:1.3rem;line-height:1.5}
+.links{display:flex;flex-wrap:wrap;gap:.4rem 1.9rem;margin:1.4rem 0 0;font-weight:600}
+h2{margin:0 0 1.5rem;font-size:1.9rem;line-height:1.15;font-weight:700;letter-spacing:-.015em}
+article{padding:clamp(2.2rem,6vw,4.5rem) 0;border-top:2px solid var(--line)}
+article h3{margin:0;width:fit-content;font-size:clamp(2.1rem,7.6vw,6rem);line-height:.98;font-weight:760;font-stretch:104%;letter-spacing:-.03em}
+article h3 a{color:inherit;text-decoration:none;display:block;padding:.06em .12em .1em 0}
+.live article h3 a{cursor:pointer}
+.cols{display:grid;grid-template-columns:minmax(0,17rem) minmax(0,36rem);gap:.5rem 3rem;margin-top:1.4rem}
+.cols p{margin:0 0 .9rem}
+.with{color:var(--soft)}
+.go{display:none;font:inherit;font-weight:650;color:var(--ink);background:var(--box);border:0;padding:.7rem 1.2rem;margin:.4rem 1.4rem .4rem 0;cursor:pointer;transition:transform .25s var(--out)}
+.live .go{display:inline-block}
+.go:hover{transform:translateY(-3px) rotate(-1.2deg)}
+.go:active{transform:scale(.96)}
+.about{padding-block:4rem 6rem}
+.about p{max-width:38rem;margin:0 0 1rem;font-size:1.25rem}
+footer{border-top:2px solid var(--line);padding-block:1.6rem 3rem;color:var(--soft)}
+.bit{transition:transform .8s var(--out),opacity .5s}
+.blown .bit{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0;transition:transform .9s cubic-bezier(.6,0,.9,.4),opacity .8s .1s}
+.blown{overflow:hidden}
+.page{transition:visibility 0s}
+.blown .page{visibility:hidden;transition-delay:1s}
+.blown article,.blown footer{border-color:transparent}
+#lock{position:fixed;z-index:2;left:0;top:0;border:6px solid var(--box);pointer-events:none;display:none;will-change:transform,width,height}
+.live #lock{display:block}
+.blown #lock{display:none}
+#lock b,.seen b{position:absolute;left:-6px;bottom:100%;background:var(--box);color:#17263c;font-weight:600;font-size:1.05rem;line-height:1.35;padding:.3rem .8rem;white-space:nowrap}
+#scene{position:fixed;inset:0;z-index:3;color:var(--fg,#17263c);touch-action:none;visibility:hidden;opacity:0;transition:opacity .5s,visibility .5s}
+.blown #scene{visibility:visible;opacity:1;transition-delay:.45s}
+#panel{background:var(--bg);padding:1.3rem 1.4rem 1.2rem;position:absolute;left:clamp(1.25rem,4vw,3rem);bottom:clamp(1.25rem,4vw,3rem);width:min(27rem,calc(100% - 2.5rem))}
+#panel h2{font-size:clamp(2rem,5vw,3.4rem);line-height:1;margin:0 0 .7rem;letter-spacing:-.03em;font-weight:760}
+#panel p{margin:0 0 .9rem;line-height:1.45}
+#say{font-weight:650;font-size:1.2rem;min-height:2.9em}
+#panel a{color:inherit;font-weight:600}
+#acts{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem}
+#acts button,#shut{font:inherit;font-weight:600;color:#17263c;background:#fff;border:0;padding:.5rem .9rem;cursor:pointer}
+#acts button[aria-pressed=true]{background:#17263c;color:#fff}
+#acts .main{background:var(--box)}
+#shut{position:absolute;right:clamp(1.25rem,4vw,3rem);top:clamp(1.25rem,4vw,2.4rem)}
+.seen{position:absolute;left:0;top:0;border:3px solid var(--box);pointer-events:none;display:none}
+.seen b{left:-3px;font-size:.85rem;padding:.1rem .45rem}
+.seen.ok{border-color:#fff}.seen.ok b{background:#fff}
+@media(max-width:44rem){.cols{grid-template-columns:1fr}h1{border-width:4px}#lock{border-width:4px}#lock b{left:-4px;font-size:1rem}.intro{font-size:1.15rem}header{justify-content:flex-end;padding-bottom:3rem}#panel p.what{font-size:1rem}#acts button{padding:.45rem .7rem;font-size:1rem}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.live h1 span{animation:none}.bit,.blown .bit,.go,#scene{transition:none;transform:none}}
 </style>
 </head>
 <body>
-<header class="wrap">
-  <div class="found">
-    <p>Python and computer vision developer</p>
-    <h1>Sumit Pandey</h1>
-  </div>
-  <p class="intro">I build software that recognises faces, voices and patterns. I'm a B.Tech student at Symbiosis Institute of Technology (SIT), Pune, in the class of 2027.</p>
-  <p class="links"><a href="https://github.com/SumitPandey-cloud" rel="me">GitHub profile</a><a href="#projects">See my projects</a></p>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div class="page" id="page">
+<header class="wrap" id="top">
+  <p class="role">Python and computer vision developer</p>
+  <h1>Sumit Pandey</h1>
+  <p class="intro bit">I build software that recognises faces, voices and patterns. I'm a B.Tech student at Symbiosis Institute of Technology (SIT), Pune, in the class of 2027.</p>
+  <p class="links bit"><a href="https://github.com/SumitPandey-cloud" rel="me" data-lock="Code">GitHub profile</a><a href="#projects" data-lock="Fly down">See my projects</a></p>
 </header>
 <main class="wrap">
   <section id="projects">
-    <h2>Projects</h2>
-    <article>
-      <div><h3>DroneAI SecureEye</h3><p class="with">Python, YOLOv8, InsightFace, OpenCV, Flask</p></div>
-      <div><p>A camera surveillance system that recognises enrolled faces, detects weapons and sends an alert with a photo to Telegram. The live feed and alert history run in a web dashboard.</p><p>I led development in a team of four at SIT Pune, working on the AI pipeline, backend and deployment. In our own tests, weapon detection reached 80.9% mAP@50.</p><a href="https://github.com/SumitPandey-cloud/DroneAI-SecureEye">DroneAI SecureEye on GitHub</a></div>
+    <h2 class="bit">Projects</h2>
+    <article id="droneai">
+      <h3 class="bit"><a href="https://github.com/SumitPandey-cloud/DroneAI-SecureEye" data-scene="droneai" data-lock="Launch the drone">DroneAI SecureEye</a></h3>
+      <div class="cols bit">
+        <p class="with">Python, YOLOv8, InsightFace, OpenCV, Flask</p>
+        <div><p>A camera surveillance system that recognises enrolled faces, detects weapons and sends an alert with a photo to Telegram. The live feed and alert history run in a web dashboard.</p><p>I led development in a team of four at SIT Pune, working on the AI pipeline, backend and deployment. In our own tests, weapon detection reached 80.9% mAP@50.</p><button class="go" type="button" data-scene="droneai">Launch the drone</button><a href="https://github.com/SumitPandey-cloud/DroneAI-SecureEye">DroneAI SecureEye on GitHub</a></div>
+      </div>
     </article>
-    <article>
-      <div><h3>MailIntel AI</h3><p class="with">JavaScript, Chrome extension, Gmail API</p></div>
-      <div><p>A Chrome extension that warns you in Gmail when you've already emailed someone. It shows how many times, when, and the last subject line.</p><p>It has read-only access and checks your Sent mail directly, so no email data goes to another server.</p><a href="https://github.com/SumitPandey-cloud/gmail-already-emailed">MailIntel AI on GitHub</a></div>
+    <article id="mailintel">
+      <h3 class="bit"><a href="https://github.com/SumitPandey-cloud/gmail-already-emailed" data-scene="mailintel" data-lock="Open the mailbox">MailIntel AI</a></h3>
+      <div class="cols bit">
+        <p class="with">JavaScript, Chrome extension, Gmail API</p>
+        <div><p>A Chrome extension that warns you in Gmail when you've already emailed someone. It shows how many times, when, and the last subject line.</p><p>It has read-only access and checks your Sent mail directly, so no email data goes to another server.</p><button class="go" type="button" data-scene="mailintel">Open the mailbox</button><a href="https://github.com/SumitPandey-cloud/gmail-already-emailed">MailIntel AI on GitHub</a></div>
+      </div>
     </article>
-    <article>
-      <div><h3>Speech Emotion Recognition</h3><p class="with">Python, Librosa, NumPy, Flask</p></div>
-      <div><p>A web app that takes a short voice recording and scores it for eight emotions, from calm to angry.</p><p>The neural network runs on NumPy and SciPy alone, so it can be hosted without TensorFlow.</p><a href="https://github.com/SumitPandey-cloud/Speech-Emotion-Recognition">Speech Emotion Recognition on GitHub</a></div>
+    <article id="speech">
+      <h3 class="bit"><a href="https://github.com/SumitPandey-cloud/Speech-Emotion-Recognition" data-scene="speech" data-lock="Wake the voice">Speech Emotion Recognition</a></h3>
+      <div class="cols bit">
+        <p class="with">Python, Librosa, NumPy, Flask</p>
+        <div><p>A web app that takes a short voice recording and scores it for eight emotions, from calm to angry.</p><p>The neural network runs on NumPy and SciPy alone, so it can be hosted without TensorFlow.</p><button class="go" type="button" data-scene="speech">Wake the voice</button><a href="https://github.com/SumitPandey-cloud/Speech-Emotion-Recognition">Speech Emotion Recognition on GitHub</a></div>
+      </div>
     </article>
   </section>
   <section class="about">
-    <h2>About Sumit</h2>
-    <p>I live in Pune, India, and work mostly in Python.</p>
-    <p>The projects above are public. If you find a bug or have an idea, open an issue on GitHub.</p>
+    <h2 class="bit">About Sumit</h2>
+    <p class="bit">I live in Pune, India, and work mostly in Python.</p>
+    <p class="bit">The projects above are public. If you find a bug or have an idea, open an issue on GitHub.</p>
   </section>
 </main>
-<footer class="wrap">Sumit Pandey, Pune, India</footer>
+<footer class="wrap bit">Sumit Pandey, Pune, India</footer>
+</div>
+<div id="lock" aria-hidden="true"><b></b></div>
+<div id="scene" role="dialog" aria-modal="true" aria-labelledby="name" inert>
+  <div id="marks" aria-hidden="true"></div>
+  <button id="shut" type="button">Back to the page</button>
+  <div id="panel"><h2 id="name"></h2><p class="what" id="what"></p><p id="say" aria-live="polite"></p><div id="acts"></div><a id="code" href="https://github.com/SumitPandey-cloud">See the code on GitHub</a></div>
+</div>
+<script type="module" src="site.js"></script>
 </body>
 </html>
