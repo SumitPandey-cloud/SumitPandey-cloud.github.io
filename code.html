@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sumit Pandey | Computer Vision and Python Projects, SIT Pune</title>
+<meta name="description" content="Computer vision, speech and browser projects by Sumit Pandey, B.Tech student at Symbiosis Institute of Technology (SIT), Pune. Code on GitHub.">
+<link rel="canonical" href="https://sumitpandey-cloud.github.io/code.html">
+<meta property="og:title" content="Sumit Pandey | Computer Vision and Python Projects, SIT Pune">
+<meta property="og:description" content="Computer vision, speech and browser projects by Sumit Pandey, B.Tech student at Symbiosis Institute of Technology (SIT), Pune. Code on GitHub.">
+<meta property="og:url" content="https://sumitpandey-cloud.github.io/code.html">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23eef2f1' d='M0 0h16v32H0z'/%3E%3Cpath fill='%23123a32' d='M16 0h16v32H16z'/%3E%3C/svg%3E">
+<link rel="preload" href="instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="code">
+<header class="wrap bar"><a href="./">Sumit Pandey</a><nav aria-label="Main"><a href="business.html">Business</a><a href="code.html" aria-current="page">Code</a></nav></header>
+<main class="wrap" style="view-transition-name:code">
+<div class="lead">
+  <h1>I build software that sees, listens and checks.</h1>
+  <p>Mostly Python, mostly computer vision. These are the projects I've built at Symbiosis Institute of Technology, Pune, and on my own.</p>
+  <div class="acts"><a href="https://github.com/SumitPandey-cloud">My GitHub profile</a><a href="https://github.com/SumitPandey-cloud?tab=repositories">All repositories</a></div>
+</div>
+<section><h2>Projects</h2><div>
+<article class="item project"><h3>PPE compliance monitoring</h3><p>Factory and construction workers must wear helmets and high-visibility vests, but supervisors can't watch everyone. This camera system does the watching and alerts them only when something is missing.</p><p>Each worker is tracked from frame to frame and matched to their own equipment. A violation counts only after it lasts a short time, so one missed detection doesn't raise a false alarm.</p><dl><dt>Role</dt><dd>B.Tech final-year project, team of four</dd><dt>When</dt><dd>April to November 2026</dd><dt>Detection</dt><dd>YOLOv8, fine-tuned on 516 labelled images</dd><dt>Tracking</dt><dd>ByteTrack</dd><dt>Alerts</dt><dd>On-site buzzer, status display, and an email with a photo</dd><dt>Dashboard</dt><dd>Password-protected live view and violation history</dd><dt>Code</dt><dd>Not public</dd></dl></article><article class="item project"><h3>DroneAI SecureEye</h3><p>A surveillance system that recognises enrolled faces and detects weapons in live video. When it finds a threat, it sends an alert with a photo to Telegram.</p><p>I led development: the AI pipeline, the backend and the deployment. The system zooms in to confirm a weapon before it raises an alert.</p><dl><dt>Role</dt><dd>Lead developer, team of four at SIT Pune</dd><dt>When</dt><dd>January to April 2026</dd><dt>Training data</dt><dd>22,257 images</dd><dt>Weapon detection</dt><dd>80.9% mAP@50, 79.3% precision, 82.3% recall</dd><dt>Face recognition</dt><dd>97.4% standing still, 91.2% walking</dd><dt>Built with</dt><dd>Python, YOLOv8, InsightFace, OpenCV, Flask</dd><dt>Results from</dt><dd>Our own tests</dd></dl><div class="links"><a href="https://github.com/SumitPandey-cloud/DroneAI-SecureEye">DroneAI SecureEye on GitHub</a></div></article><article class="item project"><h3>MailIntel AI</h3><p>A Chrome extension that warns you inside Gmail when you've already emailed someone. It shows how many times, the latest date and the subject.</p><p>It has read-only access to Gmail. It looks only at message details such as recipient, subject and date, and sends nothing to any server except Google's.</p><dl><dt>Role</dt><dd>Solo project</dd><dt>Status</dt><dd>Early version, 0.1.0</dd><dt>Built with</dt><dd>JavaScript, Chrome extension, Gmail API</dd><dt>Tests</dt><dd>Automated tests for the email history logic</dd></dl><div class="links"><a href="https://github.com/SumitPandey-cloud/gmail-already-emailed">MailIntel AI on GitHub</a></div></article><article class="item project"><h3>Speech Emotion Recognition</h3><p>A web app that takes a short voice recording and scores it for eight emotions: angry, calm, disgust, fearful, happy, neutral, sad and surprised.</p><p>I moved the trained network to plain NumPy and SciPy, so the server runs without TensorFlow and needs less memory.</p><dl><dt>Role</dt><dd>Solo project</dd><dt>Model</dt><dd>Convolutional neural network on 180 audio features</dd><dt>Built with</dt><dd>Python, Librosa, NumPy, SciPy, Flask</dd></dl><div class="links"><a href="https://github.com/SumitPandey-cloud/Speech-Emotion-Recognition">Speech Emotion Recognition on GitHub</a></div></article></div></section>
+<section><h2>Tools I've used</h2><dl style="margin-top:0">
+<dt>Languages</dt><dd>Python, JavaScript</dd>
+<dt>Computer vision</dt><dd>YOLOv8, InsightFace, OpenCV, ByteTrack</dd>
+<dt>Audio</dt><dd>Librosa</dd>
+<dt>Machine learning</dt><dd>scikit-learn, NumPy, SciPy, ONNX Runtime</dd>
+<dt>Web</dt><dd>Flask, Chrome extensions, Gmail API, Telegram Bot API</dd>
+</dl></section>
+<section><h2>Education</h2><div><div class="item"><h3>B.Tech, Electronics and Telecommunication</h3><p>Symbiosis Institute of Technology (SIT), Pune</p><p class="quiet">August 2023 to June 2027</p></div><div class="item"><h3>Network Technician Career Path</h3><p>Cisco certificate</p><p><span class="quiet">April 2026</span></p></div></div></section>
+<section><h2>Get in touch</h2><div class="text"><p>Found a bug or have an idea? Open an issue on the project's GitHub page. For anything else, message me on LinkedIn.</p><div class="links"><a href="https://github.com/SumitPandey-cloud">SumitPandey-cloud on GitHub</a><a href="https://www.linkedin.com/in/sumit-pandey-197245293/">Sumit Pandey on LinkedIn</a></div></div></section>
+</main>
+<footer class="wrap"><span>Sumit Pandey, Pune, India</span><a href="business.html">Go to my business side</a></footer>
+</body>
+</html>
