@@ -89,6 +89,22 @@ async function run() {
     if (cache.name && stops.some(s => s.id === 'name')) { cache.name = word(); shown = ''; }
     for (const s of stops) { const r = s.el.getBoundingClientRect(); s.top = r.top + scrollY; s.h = r.height; }
   }
+  // Atmosphere: a soft pool of coloured light behind each shape, and slow drifting dust in front and behind
+  const TINT = { name: '#5b6cff', drone: '#4d7dff', helmet: '#ff9d1a', mail: '#2f6bff', wave: '#b548ff', globe: '#1fb7b0', helix: '#12b3a4', dust: '#3a4a86' };
+  const air = { c: { value: new T.Color() }, at: { value: new T.Vector2() }, asp: { value: 1 }, k: { value: 0 }, T: u.T };
+  const pool = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: air, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 v;void main(){v=position.xy;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader: `varying vec2 v;uniform vec3 c;uniform vec2 at;uniform float asp,k;float n(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+    void main(){vec2 d=(v-at)*vec2(asp,1.);float r=length(d*vec2(.8,1.));float g=exp(-r*r*1.7)*.072+exp(-r*r*7.)*.05;vec3 o=c*g*k+(n(gl_FragCoord.xy)-.5)*.006;gl_FragColor=vec4(max(o,0.),1.);
+    #include <colorspace_fragment>
+    }` })); pool.frustumCulled = false; pool.renderOrder = -2; world.add(pool);
+  const MOTES = small ? 260 : 620, mp = new Float32Array(MOTES * 3), ms = new Float32Array(MOTES); for (let i = 0; i < MOTES; i++) { mp.set([(Math.random() - .5) * 26, (Math.random() - .5) * 16, (Math.random() - .5) * 14 + 1], i * 3); ms[i] = Math.random(); }
+  const mg = new T.BufferGeometry(); mg.setAttribute('position', new T.BufferAttribute(mp, 3)); mg.setAttribute('s', new T.BufferAttribute(ms, 1));
+  const mu = { T: u.T, y: { value: 0 }, m: { value: new T.Vector2() }, d: { value: 1 }, c: air.c };
+  const motes = new T.Points(mg, new T.ShaderMaterial({ uniforms: mu, transparent: true, depthTest: false, depthWrite: false, blending: T.AdditiveBlending, vertexShader: `attribute float s;uniform float T,y,d;uniform vec2 m;varying float a;void main(){vec3 p=position;float z=(p.z+8.)/16.;p.x+=sin(T*.12+s*40.)*.5+m.x*z*.5;p.y=mod(p.y+T*(.05+s*.09)+y*(.6+z*2.4)+8.,16.)-8.;p.y+=m.y*z*.3;vec4 v=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;gl_PointSize=d*(1.1+s*2.2)*12./-v.z;a=(.18+.5*s)*(.55+.45*sin(T*(.5+s)+s*50.));}`,
+    fragmentShader: `uniform vec3 c;varying float a;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;gl_FragColor=vec4(mix(vec3(1.),c,.45),a*(1.-r)*.6);
+    #include <colorspace_fragment>
+    }` })); motes.frustumCulled = false; motes.renderOrder = -1; world.add(motes);
+  const ta = new T.Color(), tb = new T.Color(), spot = new T.Vector3(), spotB = new T.Vector3();
   let shown = '', lastW = innerWidth; size();
   addEventListener('resize', () => { if (innerWidth !== lastW || Math.abs(innerHeight - H) > 160) { lastW = innerWidth; size(); } });
   new ResizeObserver(() => { for (const s of stops) { const r = s.el.getBoundingClientRect(); s.top = r.top + scrollY; s.h = r.height; } }).observe(document.body);
@@ -138,12 +154,32 @@ async function run() {
     place(A, u.MA.value, u.RA.value, now); place(B, u.MB.value, u.RB.value, now);
     const LA = LOOK[A.id], LB = LOOK[B.id]; u.a0.value.set(LA[0]); u.a1.value.set(LA[1]); u.b0.value.set(LB[0]); u.b1.value.set(LB[1]); u.KA.value = LA[2]; u.KB.value = LB[2]; const dm = q => q.dim * (!wide && q.el.dataset.mdim ? +q.el.dataset.mdim : 1); u.dimA.value = A.id === 'dust' ? .34 : dm(a); u.dimB.value = B.id === 'dust' ? .34 : dm(b);
     u.T.value = calm ? 0 : now; u.scan.value = calm ? 99 : hh * 1.5 - (now * .75 % (hh * 3.6)); u.burst.value = calm ? 0 : leaving ? Math.min(1, u.burst.value + dt * 1.9) : Math.max(0, u.burst.value - dt * .52);
+    spot.setFromMatrixPosition(u.MA.value).lerp(spotB.setFromMatrixPosition(u.MB.value), smooth(t)); air.at.value.set(spot.x / hw, spot.y / hh); air.asp.value = W / H;
+    air.c.value.copy(ta.set(TINT[A.id])).lerp(tb.set(TINT[B.id]), smooth(t)); const lum = q => q.id === 'dust' ? .35 : q.id === 'name' ? .75 : 1; air.k.value = mix(lum(A), lum(B), t) * (1 - u.burst.value * .8) * (1 + Math.sin(t * 3.1416) * .5) * (wide ? 1 : .8);
+    mu.y.value = y / H; mu.m.value.set(ptr.x, ptr.y); mu.d.value = u.size.value * .8;
+    const here = mid > stops.at(-1).top + stops.at(-1).h * .2 ? stops.length - 1 : t > .5 ? Math.min(i + 1, stops.length - 1) : i; if (here !== place.here) { place.here = here; root.dispatchEvent(new CustomEvent('stop', { detail: here })); }
     gl.render(world, cam); requestAnimationFrame(tick);
   }
   u.burst.value = calm ? 0 : 1; tick();
 }
+// A quiet index down the side: shows where you are, and takes you anywhere
+{
+  const named = $$('[data-label]'); if (named.length > 2) {
+    const nav = document.createElement('nav'); nav.className = 'rail'; nav.setAttribute('aria-label', 'On this page');
+    named.forEach(s => { const a = document.createElement('a'); a.href = '#' + s.id; a.innerHTML = '<i></i><span></span>'; a.lastChild.textContent = s.dataset.label; nav.append(a); }); document.body.append(nav);
+    const mark = () => { let on = 0; named.forEach((s, i) => { if (s.getBoundingClientRect().top < innerHeight * .5) on = i; }); [...nav.children].forEach((a, i) => i === on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); };
+    mark(); addEventListener('scroll', mark, { passive: true });
+  }
+}
+// Headlines arrive word by word
+if (!calm) $$('.say h1.rise, .say h2.rise, .read h2').forEach(h => {
+  const t = h.textContent; h.setAttribute('aria-label', t); h.classList.add('words'); h.replaceChildren(...t.split(' ').flatMap((w, i) => { const o = document.createElement('span'), n = document.createElement('span'); o.setAttribute('aria-hidden', 'true'); n.textContent = w; n.style.setProperty('--w', i); o.append(n); return i ? [' ', o] : [o]; }));
+});
+// Numbers count up to their real value
+const count = b => { const end = b.textContent, m = end.match(/[\d.,]+/); if (!m) return; const v = parseFloat(m[0].replace(/,/g, '')), dp = (m[0].split('.')[1] || '').length, t0 = performance.now(); b.setAttribute('aria-label', end); b.style.minWidth = b.offsetWidth + 'px';
+  (function f(n) { const k = clamp((n - t0) / 1500), e = 1 - (1 - k) ** 4; b.textContent = k < 1 ? end.replace(m[0], (v * e).toLocaleString('en-IN', { minimumFractionDigits: dp, maximumFractionDigits: dp }).replace(/^(\d+),(\d+)$/, '$1,$2')) : end; if (k < 1) requestAnimationFrame(f); })(t0); };
 // Text rises in once, as you reach it
 if (!calm && 'IntersectionObserver' in window) {
-  const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target.classList.add('in'); io.unobserve(x.target); } }), { threshold: .18 });
+  const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target.classList.add('in'); if (x.target.matches('.nums')) x.target.querySelectorAll('b').forEach(count); io.unobserve(x.target); } }), { threshold: .18 });
   root.classList.add('reveal'); $$('.rise').forEach(x => io.observe(x));
 }
