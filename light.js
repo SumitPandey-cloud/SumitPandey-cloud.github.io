@@ -130,15 +130,16 @@ async function run() {
   // Changing page never reloads anything. The text fades, and the same points fly from the shape you see into the next page's shape.
   let jump = null, last = null, settle = null;
   const wait = ms => new Promise(f => setTimeout(f, ms)), key = u => { const l = new URL(u, location); return l.origin + l.pathname.replace(/index\.html$/, ''); }, store = new Map();
-  const fetchPage = u => { const k = key(u); if (!store.has(k)) store.set(k, fetch(k).then(x => { if (!x.ok) throw x.status; return x.text(); }).then(t => new DOMParser().parseFromString(t, 'text/html')).catch(err => { store.delete(k); throw err; })); return store.get(k); };
+  const fetchPage = u => { const k = key(u); if (!store.has(k)) store.set(k, fetch(k, { cache: 'no-cache' }).then(x => { if (!x.ok) throw x.status; return x.text(); }).then(t => new DOMParser().parseFromString(t, 'text/html')).catch(err => { store.delete(k); throw err; })); return store.get(k); };
   const ours = a => a && a.origin === location.origin && !a.target && !a.hasAttribute('download') && /(\/|\.html)$/.test(a.pathname);
   const warm = async u => { const d = await fetchPage(u); await load(d.querySelector('[data-shape]')?.dataset.shape || 'dust'); return d; };
   store.set(key(location.href), Promise.resolve(new DOMParser().parseFromString(document.documentElement.outerHTML, 'text/html'))); store.delete(key(location.href));
   addEventListener('pointerover', ev => { const a = ev.target.closest?.('a[href]'); if (ours(a)) warm(a.href).catch(() => {}); }, { passive: true });
-  let busy = false, queued = null;
-  async function visit(url, push) {
+  let busy = false, queued = null; const mine = document.querySelector('script[src*="light.js"]')?.getAttribute('src');
+  const visit = (url, push) => go(url, push).catch(() => { location.href = url; });
+  async function go(url, push) {
     if (busy) { queued = [url, push]; return; } busy = true; root.classList.add('leaving'); settle = {};
-    let page; try { [page] = await Promise.all([warm(url), wait(calm ? 0 : 240)]); } catch { location.href = url; return; }
+    let page; try { [page] = await Promise.all([warm(url), wait(calm ? 0 : 240)]); if (!page.querySelector('[data-shape]') || page.querySelector('script[src*="light.js"]')?.getAttribute('src') !== mine) throw 0; } catch { location.href = url; return; } // a page from another version of the site opens the ordinary way
     if (push) { history.replaceState({ y: scrollY }, ''); history.pushState({}, '', url); }
     const main = document.importNode(page.querySelector('main'), true); document.title = page.title;
     for (const q of ['meta[name=description]', 'link[rel=canonical]']) { const o = document.head.querySelector(q), n = page.head.querySelector(q); if (o && n) o.replaceWith(document.importNode(n, true)); }
