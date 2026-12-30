@@ -20,14 +20,10 @@ async function run() {
   const small = Math.min(innerWidth, innerHeight) < 600; let W, H, hw, hh, wide, level = 0;
   const cache = {}, seed = new Float32Array(COUNT * 4); for (let i = 0; i < seed.length; i++) seed[i] = Math.random();
 
-  // Points are paired by where they sit, so a shape flows into the next one instead of flying apart
-  const slot = new Uint32Array(COUNT).map((_, i) => i); for (let i = COUNT - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)), q = slot[i]; slot[i] = slot[j]; slot[j] = q; }
+  // The shape files are already sorted so that each point has a near partner in every other shape
   function pack(pos, n) {
-    const order = new Uint32Array(COUNT).map((_, i) => i).sort((a, b) => pos[a * 3] - pos[b * 3]), strip = 260;
-    for (let i = 0; i < COUNT; i += strip) order.subarray(i, i + strip).sort((a, b) => pos[a * 3 + 1] - pos[b * 3 + 1]);
-    const d = new Float32Array(COUNT * 8); for (let i = 0; i < COUNT; i++) { const f = order[i], o = slot[i] * 4, q = COUNT * 4 + o; d[o] = pos[f * 3]; d[o + 1] = pos[f * 3 + 1]; d[o + 2] = pos[f * 3 + 2]; d[o + 3] = 1; d[q] = n[f * 4] / 127; d[q + 1] = n[f * 4 + 1] / 127; d[q + 2] = n[f * 4 + 2] / 127; d[q + 3] = n[f * 4 + 3]; }
-    const tex = new T.DataTexture(d, COLS, ROWS * 2, T.RGBAFormat, T.FloatType); tex.needsUpdate = true; gl.initTexture(tex);
-    const some = []; for (let i = 0; i < COUNT; i += 37) some.push(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); return { tex, some };
+    const d = new Float32Array(COUNT * 8), half = COUNT * 4; for (let i = 0, a = 0, b = 0; i < COUNT; i++, a += 3, b += 4) { d[b] = pos[a]; d[b + 1] = pos[a + 1]; d[b + 2] = pos[a + 2]; d[b + 3] = 1; const q = half + b; d[q] = n[b] / 127; d[q + 1] = n[b + 1] / 127; d[q + 2] = n[b + 2] / 127; d[q + 3] = n[b + 3]; }
+    const tex = new T.DataTexture(d, COLS, ROWS * 2, T.RGBAFormat, T.FloatType); tex.needsUpdate = true; gl.initTexture(tex); return { tex, some: pos.slice(0, 1200) };
   }
   function fromBin(buf) { const p = new Int16Array(buf, 0, COUNT * 3), n = new Int8Array(buf, COUNT * 6, COUNT * 4), pos = new Float32Array(COUNT * 3); for (let i = 0; i < p.length; i++) pos[i] = p[i] / 7000; return pack(pos, n); }
   function dust() {
@@ -35,22 +31,12 @@ async function run() {
     for (let i = 0; i < COUNT; i++) { const r = 5 + Math.random() * 9, a = Math.random() * 6.283, y = (Math.random() - .5) * 15; pos.set([Math.cos(a) * r, y, Math.sin(a) * r * .7 - 1], i * 3); n.set([0, 0, 127, 0], i * 4); }
     return pack(pos, n);
   }
-  function word() { // your name, drawn to a canvas and turned into points: a crisp outline, then an even fill
-    const c = document.createElement('canvas'), k = c.getContext('2d', { willReadFrequently: true }), lines = wide ? ['Sumit Pandey'] : ['Sumit', 'Pandey'];
-    c.width = 1800; c.height = wide ? 420 : 1000; let px = 400; const font = () => { k.font = `700 ${px}px Inter, sans-serif`; try { k.letterSpacing = `${-px * .04}px`; } catch { /* optional */ } };
-    font(); const w = Math.max(...lines.map(l => k.measureText(l).width)); px *= 1740 / w; font(); k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillStyle = '#fff';
-    const step = px * .95; lines.forEach((l, i) => k.fillText(l, 900, c.height / 2 + (i - (lines.length - 1) / 2) * step));
-    const d = k.getImageData(0, 0, c.width, c.height).data, on = (x, y) => d[(y * c.width + x) * 4 + 3] > 128, edge = [], fill = [];
-    for (let y = 4; y < c.height - 4; y++) for (let x = 4; x < c.width - 4; x++) if (on(x, y)) { if (!on(x - 2, y) || !on(x + 2, y) || !on(x, y - 2) || !on(x, y + 2)) edge.push(x, y); else if (!(x & 1) && !(y & 1)) fill.push(x, y); }
-    const pos = new Float32Array(COUNT * 3), n = new Int8Array(COUNT * 4), size = 8 / c.width, E = Math.floor(COUNT * .34);
-    for (let i = 0; i < COUNT; i++) { const from = i < E ? edge : fill, m = from.length / 2, j = i < E ? i : i - E, q = i < E ? E : COUNT - E, s = Math.floor((j + Math.random()) / q * m) * 2, r = i < E ? 0 : 5; pos.set([(from[s] + (Math.random() - .5) * r - c.width / 2) * size, -(from[s + 1] + (Math.random() - .5) * r - c.height / 2) * size, (Math.random() - .5) * .06], i * 3); n.set([0, 0, 127, 0], i * 4); }
-    return pack(pos, n);
-  }
+  // never unpack more than one shape in a single frame
+  let line = Promise.resolve(); const turnOf = () => line = line.then(() => new Promise(f => { let done = 0; const g = () => { if (!done) { done = 1; f(); } }; requestAnimationFrame(() => setTimeout(g, 0)); setTimeout(g, 120); }));
   const coming = {};
   const load = id => coming[id] ??= (async () => {
     if (id === 'dust') return cache[id] = dust();
-    if (id === 'name') { await document.fonts.load('700 100px Inter').catch(() => {}); return cache[id] = word(); }
-    const r = await fetch(id + '.bin'); if (!r.ok) throw new Error(id); return cache[id] = fromBin(await r.arrayBuffer());
+    const r = await fetch((id === 'name' && !wide ? 'name2' : id) + '.bin?v=2'); if (!r.ok) throw new Error(id); const b = await r.arrayBuffer(); await turnOf(); return cache[id] = fromBin(b);
   })().catch(err => { delete coming[id]; throw err; });
 
   // Where every point wants to be right now, and what colour. Shared by the motion and the drawing.
@@ -115,6 +101,7 @@ async function run() {
   let stops = read();
   const loose = id => id === 'dust', TRIM = { spark: .035, diya: .012 };
   const e = new T.Euler(), m4 = new T.Matrix4(), v3 = new T.Vector3();
+  const xs = new Float32Array(400), ys = new Float32Array(400), seats = new Map();
   function seat(s, i) {
     if (loose(s.id)) { s.at = { k: 1, x: 0, y: 0 }; return; }
     if (!s.dim) { s.at = stops[i - 1]?.at || { k: 1, x: 0, y: 0 }; s.rx = stops[i - 1]?.rx ?? s.rx; s.ry = stops[i - 1]?.ry ?? s.ry; return; }
@@ -122,14 +109,15 @@ async function run() {
     const side = wide && !s.el.classList.contains('mid'), right = s.el.classList.contains('right'), nav = 76, gap = Math.max(20, W * .028); let x0 = W * .05, x1 = W * .95, y0 = nav, y1 = H - 36;
     if (side) { const l = s.say.offsetLeft, r = l + s.say.offsetWidth; if (right) { x0 = Math.max(56, W * .045); x1 = l - gap; } else { x0 = r + gap; x1 = W - Math.max(28, W * .035); } }
     else { const first = [...s.say.children].find(c => !c.matches('.drawn')); y1 = Math.max(nav + 110, Math.min(H, first ? first.offsetTop - 22 : H * .6)); }
+    const same = [s.id, s.rx, s.ry, s.s, W, H, x0 | 0, x1 | 0, y1 | 0].join(); if (seats.has(same)) { s.at = seats.get(same); return; }
     // measure the shape as it will be seen, through its whole sway
     const turn = LOOK[s.id][3] >= .1 ? [0, .8, 1.6, 2.4, 3.2, 4, 4.8, 5.6] : s.id === 'name' ? [0] : [-.2, 0, .2], q = TRIM[s.id] ?? .004, boxW = (x1 - x0) / W * 2 * hw, boxH = (y1 - y0) / H * 2 * hh; let k = 1, cx = 0, cy = 0;
-    for (let pass = 0; pass < 3; pass++) {
+    for (let pass = 0; pass < 2; pass++) {
       let ax = 1e9, bx = -1e9, ay = 1e9, by = -1e9;
-      for (const t of turn) { e.set(s.rx, s.ry + t, 0); m4.makeRotationFromEuler(e); const xs = [], ys = []; for (let j = 0; j < got.some.length; j += 3) { v3.set(got.some[j], got.some[j + 1], got.some[j + 2]).applyMatrix4(m4); const z = 12 / (12 - v3.z * k); xs.push(v3.x * z); ys.push(v3.y * z); } xs.sort((a, b) => a - b); ys.sort((a, b) => a - b); const lo = Math.floor(xs.length * q), hi = xs.length - 1 - lo, tail = s.id === 'runner' ? Math.floor(xs.length * .06) : lo; ax = Math.min(ax, xs[tail]); bx = Math.max(bx, xs[hi]); ay = Math.min(ay, ys[lo]); by = Math.max(by, ys[hi]); }
+      for (const t of turn) { e.set(s.rx, s.ry + t, 0); m4.makeRotationFromEuler(e); let c = 0; for (let j = 0; j < 1200; j += 3) { v3.set(got.some[j], got.some[j + 1], got.some[j + 2]).applyMatrix4(m4); const z = 12 / (12 - v3.z * k); xs[c] = v3.x * z; ys[c++] = v3.y * z; } xs.sort(); ys.sort(); const lo = Math.floor(xs.length * q), hi = xs.length - 1 - lo, tail = s.id === 'runner' ? Math.floor(xs.length * .06) : lo; ax = Math.min(ax, xs[tail]); bx = Math.max(bx, xs[hi]); ay = Math.min(ay, ys[lo]); by = Math.max(by, ys[hi]); }
       k = Math.min(boxW / (bx - ax), boxH / (by - ay)) * (s.id === 'name' ? (wide ? .9 : .96) : s.id === 'wave' ? 1.12 : .93); if (s.id !== 'name') k = Math.min(k, s.s * 1.25); cx = (ax + bx) / 2; cy = (ay + by) / 2;
     }
-    s.at = { k, x: ((x0 + x1) / W - 1) * hw - cx * k, y: (1 - (y0 + y1) / H) * hh - cy * k };
+    seats.set(same, s.at = { k, x: ((x0 + x1) / W - 1) * hw - cx * k, y: (1 - (y0 + y1) / H) * hh - cy * k });
   }
   const measure = () => { stops.forEach((s, i) => { const r = s.el.getBoundingClientRect(); s.top = r.top + scrollY; s.h = r.height; seat(s, i); }); };
   let sharp = 1;
@@ -137,7 +125,7 @@ async function run() {
     const was = wide; W = innerWidth; H = innerHeight; wide = W > H * .95; hh = Math.tan(16 * Math.PI / 180) * 12; hw = hh * W / H;
     const dpr = Math.min(devicePixelRatio, small ? 2 : 1.75) * [1, 1, .8, .65][level]; sharp = dpr; gl.setPixelRatio(dpr); gl.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix();
     u.size.value = dpr * clamp(H / 400, 1.6, 2.6) * (small ? .85 : 1); haze.uniforms.size.value = u.size.value * 6.5;
-    if (cache.name && was !== wide) { cache.name.tex.dispose(); cache.name = word(); if (now_ && now_.id === 'name') aimAt(now_, true); }
+    if (cache.name && was !== wide) { delete cache.name; delete coming.name; load('name').then(() => { measure(); if (now_?.id === 'name') aimAt(now_, true); }).catch(() => {}); }
     measure();
   }
   // Atmosphere: a soft pool of coloured light behind each shape, and slow drifting dust in front and behind
