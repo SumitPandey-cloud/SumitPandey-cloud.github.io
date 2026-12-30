@@ -12,7 +12,7 @@ export function mount(section) {
 
 async function start() {
   const data = await (await fetch('medals.json')).json(); await breathe();
-  gl.domElement.style.cssText = 'opacity:0;transition:opacity .9s'; gl.domElement.setAttribute('aria-hidden', 'true');
+  gl.domElement.style.cssText = 'opacity:.01;will-change:opacity;transition:opacity .7s'; gl.domElement.setAttribute('aria-hidden', 'true');
   gl.toneMapping = T.ACESFilmicToneMapping; gl.toneMappingExposure = 1.05;
   const world = new T.Scene(), cam = new T.PerspectiveCamera(26, 1, .1, 60);
 
@@ -85,13 +85,14 @@ async function start() {
   const drop = e => { if (!held) return; const dx = e.clientX - held.x, dy = e.clientY - held.y, ms = performance.now() - held.t; held = null; drag = 0; if (e.type === 'pointercancel') return; if (Math.abs(dx) > Math.min(110, W * .16) || (Math.abs(dx) > 28 && Math.abs(dx) / ms > .35)) go(dx < 0 ? 1 : -1); else if (Math.hypot(dx, dy) < 8) spin(); };
   box.addEventListener('pointerup', drop); box.addEventListener('pointercancel', drop); box.addEventListener('pointerleave', () => { if (!held) tx = ty = 0; });
 
+  const clock = new T.Clock(); let now = 0, warm = 0, going = false; const frames = () => { if (!going) { going = true; clock.getDelta(); tick(); } };
   // Draw every part once, tiny and unseen, a piece at a time, so the first real look is instant
   if (gl.compileAsync) await gl.compileAsync(world, cam);
   { const parts = []; world.traverse(o => { if (o.isMesh) { parts.push(o); o.visible = false; } }); const tiny = new T.WebGLRenderTarget(8, 8); for (const o of parts) { o.visible = true; gl.setRenderTarget(tiny); gl.render(world, cam); gl.setRenderTarget(null); gl.setScissorTest(true); gl.setScissor(0, 0, 2, 2); gl.render(world, cam); gl.setScissorTest(false); o.visible = false; await breathe(); } for (const o of parts) o.visible = true; tiny.dispose(); }
-  gl.domElement.style.opacity = 1;
-  const clock = new T.Clock(); let now = 0;
+  warm = 8; frames(); // a few full frames while nobody is looking
+
   function tick() {
-    if (!seen) return; requestAnimationFrame(tick);
+    if (!seen && !(warm-- > 0)) { going = false; return; } requestAnimationFrame(tick);
     const dt = Math.min(clock.getDelta(), .04); now += dt; const k = 1 - Math.exp(-dt * 6); mx = mix(mx, tx, k); my = mix(my, ty, k);
     // slide the shortest way round, so the last medal leads back to the first
     const n = list.length; let d = ((at - cur) % n + n) % n; if (d > n / 2) d -= n; if (dir > 0 && d < -.6 && Math.abs(d) >= n / 2) d += n; const step = calm ? d : d * (1 - Math.exp(-dt * 5.2)); cur = ((cur + step) % n + n) % n;
@@ -105,5 +106,5 @@ async function start() {
     });
     gl.render(world, cam);
   }
-  new IntersectionObserver(([e]) => { const was = seen; seen = e.isIntersecting; if (seen && !was) { clock.getDelta(); tick(); if (!last) { last = 1; if (!calm) list[at].yaw = -Math.PI * 2; } } }, { rootMargin: '10%' }).observe(box);
+  new IntersectionObserver(([e]) => { const was = seen; seen = e.isIntersecting; if (seen && !was) { frames(); gl.domElement.style.opacity = 1; if (!last) { last = 1; if (!calm) list[at].yaw = -Math.PI * 2; } } }, { rootMargin: '10%' }).observe(box);
 }
