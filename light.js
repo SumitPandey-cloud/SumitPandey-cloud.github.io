@@ -14,7 +14,7 @@ if (gl) run();
 async function run() {
   document.body.prepend(canvas); root.classList.add('lit');
   const world = new T.Scene(), cam = new T.PerspectiveCamera(32, 1, .1, 60); cam.position.z = 12; gl.setClearColor(0x000000);
-  const small = Math.min(innerWidth, innerHeight) < 600; let W, H, hw, hh, wide;
+  const small = Math.min(innerWidth, innerHeight) < 600; let W, H, hw, hh, wide, level = 0;
   const cache = {}, seed = new Float32Array(COUNT * 4); for (let i = 0; i < seed.length; i++) seed[i] = Math.random();
 
   function fromBin(buf) { const p = new Int16Array(buf, 0, COUNT * 3), n = new Int8Array(buf, COUNT * 6, COUNT * 4), pos = new Float32Array(COUNT * 3); for (let i = 0; i < p.length; i++) pos[i] = p[i] / 7000; return pack(pos, n); }
@@ -74,16 +74,17 @@ async function run() {
   const cloud = new T.Points(geo, mat); cloud.frustumCulled = false; geo.setDrawRange(0, small ? 17000 : COUNT);
   // a soft bloom: the same points again, large and very faint
   const haze = mat.clone(); haze.uniforms = { ...u, size: { value: 8 } }; haze.blending = T.AdditiveBlending;
-  haze.fragmentShader = `varying vec3 col;varying float al;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;float a=pow(1.-r,2.4)*al*.0055;gl_FragColor=vec4(col*a,a);
+  haze.fragmentShader = `varying vec3 col;varying float al;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;float a=pow(1.-r,2.4)*al*.022;gl_FragColor=vec4(col*a,a);
     #include <colorspace_fragment>
     }`; haze.blendSrc = T.OneFactor; haze.blending = T.CustomBlending; haze.blendDst = T.OneFactor;
-  const glow = new T.Points(geo, haze); glow.frustumCulled = false; if (!small) world.add(glow);
+  const few = new T.BufferGeometry(); few.setDrawRange(0, 4500); few.setAttribute('seed', geo.getAttribute('seed'));
+  const glow = new T.Points(few, haze); glow.frustumCulled = false; if (!small) world.add(glow);
 
   // Each section says which shape it wants and where
   const stops = $$('[data-shape]').map(el => ({ el, id: el.dataset.shape, x: +(el.dataset.x ?? 0), y: +(el.dataset.y ?? 0), s: +(el.dataset.s ?? 1), rx: +(el.dataset.rx ?? 0), ry: +(el.dataset.ry ?? 0), dim: +(el.dataset.dim ?? 1), top: 0, h: 1 }));
   function size() {
     const was = wide; W = innerWidth; H = innerHeight; wide = W > H * .95; hh = Math.tan(16 * Math.PI / 180) * 12; hw = hh * W / H;
-    const dpr = Math.min(devicePixelRatio, small ? 2 : 1.75); gl.setPixelRatio(dpr); gl.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix();
+    const dpr = Math.min(devicePixelRatio, small ? 2 : 1.75) * [1, 1, .8, .65][level]; gl.setPixelRatio(dpr); gl.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix();
     u.size.value = dpr * clamp(H / 400, 1.65, 2.8) * (small ? .85 : 1); if (glow) glow.material.uniforms.size.value = u.size.value * 6.5;
     if (cache.name && stops.some(s => s.id === 'name')) { cache.name = word(); shown = ''; }
     for (const s of stops) { const r = s.el.getBoundingClientRect(); s.top = r.top + scrollY; s.h = r.height; }
@@ -113,13 +114,21 @@ async function run() {
   });
   addEventListener('pageshow', ev => { if (ev.persisted) { leaving = false; root.classList.remove('leaving'); } });
 
-  const setAB = (a, b) => { const key = a.id + '|' + b.id; if (key === shown) return; shown = key; const A = cache[a.id], B = cache[b.id]; geo.setAttribute('pA', A.p); geo.setAttribute('nA', A.n); geo.setAttribute('pB', B.p); geo.setAttribute('nB', B.n); };
+  const setAB = (a, b) => { const key = a.id + '|' + b.id; if (key === shown) return; shown = key; const A = cache[a.id], B = cache[b.id]; geo.setAttribute('pA', A.p); geo.setAttribute('nA', A.n); geo.setAttribute('pB', B.p); geo.setAttribute('nB', B.n); for (const n of ['pA', 'nA', 'pB', 'nB']) few.setAttribute(n, geo.getAttribute(n)); };
   await load('dust'); await load(stops[0]?.id || 'dust').catch(() => {});
   if (stops.length) for (const s of stops) load(s.id).catch(() => { s.id = 'dust'; });
   world.add(cloud); root.classList.add('ready');
+  // If the device can't keep up, quietly lower the quality instead of stuttering
+  let spent = 0, frames = 0;
+  function ease(raw) {
+    if (document.hidden || raw > .4) { spent = frames = 0; return; }
+    spent += raw; if (++frames < 30) return;
+    if (spent / frames > .0225 && level < 3) { level++; glow.visible = false; if (level > 1) size(); geo.setDrawRange(0, [0, small ? 15000 : 22000, small ? 12000 : 17000, small ? 9000 : 12000][level]); if (level > 1) u.size.value *= 1.18; }
+    spent = frames = 0;
+  }
   const clock = new T.Clock(); let now = 0, y = scrollY;
   function tick() {
-    const dt = Math.min(clock.getDelta(), .05); now += dt; const k = 1 - Math.exp(-dt * 5); y = calm ? scrollY : mix(y, scrollY, 1 - Math.exp(-dt * 9));
+    const raw = clock.getDelta(), dt = Math.min(raw, .05); ease(raw); now += dt; const k = 1 - Math.exp(-dt * 5); y = calm ? scrollY : mix(y, scrollY, 1 - Math.exp(-dt * 9));
     ptr.x = mix(ptr.x, ptr.tx, k); ptr.y = mix(ptr.y, ptr.ty, k); u.mouse.value.x = mix(u.mouse.value.x, ptr.px, 1 - Math.exp(-dt * 14)); u.mouse.value.y = mix(u.mouse.value.y, ptr.py, 1 - Math.exp(-dt * 14)); u.push.value = calm ? 0 : mix(u.push.value, ptr.on, k);
     const mid = y + H / 2; let i = 0; while (i < stops.length - 1 && mid > stops[i + 1].top) i++;
     const a = stops[i], b = stops[Math.min(i + 1, stops.length - 1)];
