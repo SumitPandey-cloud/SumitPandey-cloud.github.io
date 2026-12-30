@@ -5,7 +5,8 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, COUNT = 260
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, smooth = t => { t = clamp(t); return t * t * (3 - 2 * t); };
 const LOOK = { // main colour, accent colour, kind (1 rainbow wave, 2 spinning rotors), spin speed
   name: ['#f5f5f7', '#ffffff', 0, 0], drone: ['#dfe6f2', '#ffb52e', 2, .16], helmet: ['#ffb21a', '#5c6068', 0, .28], mail: ['#5a9bff', '#ff4438', 0, 0],
-  wave: ['#ffffff', '#ffffff', 1, 0], globe: ['#d5f1f3', '#ffb52e', 0, 0], helix: ['#e9eef2', '#2fd0c2', 0, .35], dust: ['#8d93a0', '#8d93a0', 0, .02] };
+  wave: ['#ffffff', '#ffffff', 1, 0], globe: ['#d5f1f3', '#ffb52e', 0, 0], helix: ['#e9eef2', '#2fd0c2', 0, .35], dust: ['#8d93a0', '#8d93a0', 0, .02], runner: ['#fff1e4', '#ff7a3c', 0, 0], link: ['#eef3ff', '#5b8cff', 0, 0], diya: ['#e08a52', '#ffb52e', 3, 0], spark: ['#ffffff', '#ff9d3c', 0, .12], reach: ['#dfe8fb', '#6f9dff', 0, 0],
+  ujjain: ['#ffc188', '#fff0b0', 0, 0], pune: ['#ffd3bd', '#ff9a5c', 0, 0], mumbai: ['#e6eeff', '#4aa8ff', 0, 0], patna: ['#ffe3b8', '#7fd4ff', 0, .12], panna: ['#b9ffe2', '#ffffff', 0, .3], nagar: ['#f6e8d2', '#ff8d78', 0, 0] };
 const canvas = document.createElement('canvas'); canvas.id = 'light'; canvas.setAttribute('aria-hidden', 'true');
 let gl = null;
 try { gl = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); } catch { /* the page still works as text */ }
@@ -51,8 +52,9 @@ async function run() {
     vec3 rainbow(float t){return clamp(.6+.55*cos(6.2832*(vec3(.62,.30,-.02)+t*vec3(.86,.9,.8))),0.,1.);}
     void one(vec3 p,vec4 n,float K,mat4 M,mat3 R,vec3 c0,vec3 c1,float dim,out vec3 w,out vec4 c){
       float f=floor(n.w+.5); vec3 nn=n.xyz/127.;
-      if(K>1.5&&f==2.){vec2 h=vec2(sign(p.x)*1.51,sign(p.z)*1.55),d=p.xz-h;float s=sign(p.x*p.z)*T*9.+seed.x*.55,cs=cos(s),sn=sin(s);p.xz=h+mat2(cs,sn,-sn,cs)*d;}
+      if(K>1.5&&K<2.5&&f==2.){vec2 h=vec2(sign(p.x)*1.51,sign(p.z)*1.55),d=p.xz-h;float s=sign(p.x*p.z)*T*9.+seed.x*.55,cs=cos(s),sn=sin(s);p.xz=h+mat2(cs,sn,-sn,cs)*d;}
       if(K>.5&&K<1.5){p.y*=.3+.7*abs(sin(T*1.5+p.x*1.35)*cos(T*.9-p.x*.6))+.12;}
+      if(K>2.5&&f!=0.&&p.y>-1.5){float h=clamp((p.y+.75)/3.35,0.,1.);p.x+=(sin(T*2.1+p.y*1.5)*.13+sin(T*5.3+p.y*3.)*.04)*h;p.y+=sin(T*3.7)*.07*h;}
       w=(M*vec4(p,1.)).xyz; vec3 N=normalize(R*nn+vec3(1e-4));
       float lit=.42+1.05*max(dot(N,normalize(vec3(-.45,.75,.6))),0.)+.35*pow(1.-abs(N.z),3.), face=smoothstep(-.15,.2,N.z);
       vec3 base=f==1.?c1:(f==3.?vec3(1.):c0); if(f==1.||f==3.)lit=max(lit,.85); if(K>.5&&K<1.5)base=rainbow((p.x+4.2)/8.4)*1.25;
@@ -90,7 +92,7 @@ async function run() {
     for (const s of stops) { const r = s.el.getBoundingClientRect(); s.top = r.top + scrollY; s.h = r.height; }
   }
   // Atmosphere: a soft pool of coloured light behind each shape, and slow drifting dust in front and behind
-  const TINT = { name: '#5b6cff', drone: '#4d7dff', helmet: '#ff9d1a', mail: '#2f6bff', wave: '#b548ff', globe: '#1fb7b0', helix: '#12b3a4', dust: '#3a4a86' };
+  const TINT = { name: '#5b6cff', drone: '#4d7dff', helmet: '#ff9d1a', mail: '#2f6bff', wave: '#b548ff', globe: '#1fb7b0', helix: '#12b3a4', dust: '#3a4a86', runner: '#ff5a1f', link: '#2f5fff', diya: '#ff8a14', spark: '#8a5bff', reach: '#1d4fd8', ujjain: '#ff7a14', pune: '#d8452b', mumbai: '#2468e0', patna: '#c98a1c', panna: '#0fae6c', nagar: '#b5493a' };
   const air = { c: { value: new T.Color() }, at: { value: new T.Vector2() }, asp: { value: 1 }, k: { value: 0 }, T: u.T };
   const pool = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: air, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 v;void main(){v=position.xy;gl_Position=vec4(position.xy,0.,1.);}',
     fragmentShader: `varying vec2 v;uniform vec3 c;uniform vec2 at;uniform float asp,k;float n(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
@@ -99,6 +101,7 @@ async function run() {
     }` })); pool.frustumCulled = false; pool.renderOrder = -2; world.add(pool);
   const MOTES = small ? 260 : 620, mp = new Float32Array(MOTES * 3), ms = new Float32Array(MOTES); for (let i = 0; i < MOTES; i++) { mp.set([(Math.random() - .5) * 26, (Math.random() - .5) * 16, (Math.random() - .5) * 14 + 1], i * 3); ms[i] = Math.random(); }
   const mg = new T.BufferGeometry(); mg.setAttribute('position', new T.BufferAttribute(mp, 3)); mg.setAttribute('s', new T.BufferAttribute(ms, 1));
+  const lamps = !!document.querySelector('[data-shape=diya]'); // on the travel page the dust becomes floating lamps
   const mu = { T: u.T, y: { value: 0 }, m: { value: new T.Vector2() }, d: { value: 1 }, c: air.c };
   const motes = new T.Points(mg, new T.ShaderMaterial({ uniforms: mu, transparent: true, depthTest: false, depthWrite: false, blending: T.AdditiveBlending, vertexShader: `attribute float s;uniform float T,y,d;uniform vec2 m;varying float a;void main(){vec3 p=position;float z=(p.z+8.)/16.;p.x+=sin(T*.12+s*40.)*.5+m.x*z*.5;p.y=mod(p.y+T*(.05+s*.09)+y*(.6+z*2.4)+8.,16.)-8.;p.y+=m.y*z*.3;vec4 v=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;gl_PointSize=d*(1.1+s*2.2)*12./-v.z;a=(.18+.5*s)*(.55+.45*sin(T*(.5+s)+s*50.));}`,
     fragmentShader: `uniform vec3 c;varying float a;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;gl_FragColor=vec4(mix(vec3(1.),c,.45),a*(1.-r)*.6);
@@ -111,7 +114,7 @@ async function run() {
   const e = new T.Euler(), m4 = new T.Matrix4();
   function place(s, M, R, now) {
     const L = LOOK[s.id], isName = s.id === 'name', flat = s.id === 'dust' || isName, k = flat ? 1 : s.s * (wide ? Math.min(1, hw / 4.6) : (s.id === 'wave' ? hw / 4.5 : Math.min(1, hw / 2.35) * .72));
-    const sway = calm ? 0 : 1; e.set(s.rx + ptr.y * (isName ? -.1 : -.16) + Math.sin(now * .5) * .03 * sway, s.ry + ptr.x * (isName ? .13 : .3) + (L[3] >= .1 ? now * L[3] * sway : Math.sin(now * .35) * (isName ? .04 : s.id === 'globe' ? .4 : .16) * sway), 0);
+    const sway = calm ? 0 : 1; e.set(s.rx + ptr.y * (isName ? -.1 : -.16) + Math.sin(now * .5) * .03 * sway, s.ry + ptr.x * (isName ? .13 : .3) + (L[3] >= .1 ? now * L[3] * sway : Math.sin(now * .35) * (isName ? .04 : (s.id === 'globe' || s.id === 'reach') ? .4 : .16) * sway), 0);
     M.makeRotationFromEuler(e); R.setFromMatrix4(M); M.scale(new T.Vector3(k, k, k)); const lift = Math.sin(now * .8) * (flat ? 0 : .07) * sway;
     M.setPosition(wide ? s.x * hw : 0, (wide ? s.y * hh : (flat ? s.y * hh : hh * (s.el.dataset.my ?? .42))) + lift, 0);
   }
@@ -137,9 +140,9 @@ async function run() {
   // If the device can't keep up, quietly lower the quality instead of stuttering
   let spent = 0, frames = 0;
   function ease(raw) {
-    if (document.hidden || raw > .4) { spent = frames = 0; return; }
-    spent += raw; if (++frames < 30) return;
-    if (spent / frames > .0225 && level < 3) { level++; glow.visible = false; if (level > 1) size(); geo.setDrawRange(0, [0, small ? 15000 : 22000, small ? 12000 : 17000, small ? 9000 : 12000][level]); if (level > 1) u.size.value *= 1.18; }
+    if (document.hidden || raw > .25 || now < 3) { spent = frames = 0; return; } // ignore the first moments, while the page is still loading
+    spent += raw; if (++frames < 60) return;
+    if (spent / frames > [.024, .027, .036][level] && level < 3) { level++; glow.visible = false; if (level > 1) size(); geo.setDrawRange(0, [0, small ? 15000 : 22000, small ? 12000 : 17000, small ? 9000 : 12000][level]); if (level > 1) u.size.value *= 1.18; }
     spent = frames = 0;
   }
   const clock = new T.Clock(); let now = 0, y = scrollY;
@@ -152,11 +155,11 @@ async function run() {
     const span = Math.min(H * .62, a.h * .5), t = a === b ? 0 : clamp((mid - (a.top + a.h - span)) / span);
     const A = cache[a.id] ? a : { ...a, id: 'dust' }, B = cache[b.id] ? b : { ...b, id: 'dust' }; setAB(A, B); u.mixed.value = calm ? Math.round(t) : t;
     place(A, u.MA.value, u.RA.value, now); place(B, u.MB.value, u.RB.value, now);
-    const LA = LOOK[A.id], LB = LOOK[B.id]; u.a0.value.set(LA[0]); u.a1.value.set(LA[1]); u.b0.value.set(LB[0]); u.b1.value.set(LB[1]); u.KA.value = LA[2]; u.KB.value = LB[2]; const dm = q => q.dim * (!wide && q.el.dataset.mdim ? +q.el.dataset.mdim : 1); u.dimA.value = A.id === 'dust' ? .34 : dm(a); u.dimB.value = B.id === 'dust' ? .34 : dm(b);
+    const LA = LOOK[A.id], LB = LOOK[B.id]; u.a0.value.set(LA[0]); u.a1.value.set(LA[1]); u.b0.value.set(LB[0]); u.b1.value.set(LB[1]); u.KA.value = LA[2]; u.KB.value = LB[2]; const dm = q => q.dim * (!wide && q.el.dataset.mdim ? +q.el.dataset.mdim : 1); u.dimA.value = A.id === 'dust' ? .34 * dm(a) : dm(a); u.dimB.value = B.id === 'dust' ? .34 * dm(b) : dm(b);
     u.T.value = calm ? 0 : now; u.scan.value = calm ? 99 : hh * 1.5 - (now * .75 % (hh * 3.6)); u.burst.value = calm ? 0 : leaving ? Math.min(1, u.burst.value + dt * 1.9) : Math.max(0, u.burst.value - dt * .52);
     spot.setFromMatrixPosition(u.MA.value).lerp(spotB.setFromMatrixPosition(u.MB.value), smooth(t)); air.at.value.set(spot.x / hw, spot.y / hh); air.asp.value = W / H;
     air.c.value.copy(ta.set(TINT[A.id])).lerp(tb.set(TINT[B.id]), smooth(t)); const lum = q => q.id === 'dust' ? .35 : q.id === 'name' ? .75 : 1; air.k.value = mix(lum(A), lum(B), t) * (1 - u.burst.value * .8) * (1 + Math.sin(t * 3.1416) * .5) * (wide ? 1 : .8);
-    mu.y.value = y / H; mu.m.value.set(ptr.x, ptr.y); mu.d.value = u.size.value * .8;
+    mu.y.value = y / H; mu.m.value.set(ptr.x, ptr.y); mu.d.value = u.size.value * (lamps ? 1.7 : .8);
     const here = mid > stops.at(-1).top + stops.at(-1).h * .2 ? stops.length - 1 : t > .5 ? Math.min(i + 1, stops.length - 1) : i; if (here !== place.here) { place.here = here; root.dispatchEvent(new CustomEvent('stop', { detail: here })); }
     gl.render(world, cam); requestAnimationFrame(tick);
   }
