@@ -26,7 +26,7 @@ async function start() {
   // Fine grain, so the metal never looks like plastic
   const tex = (w, h, draw, rep) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (rep) t.repeat.set(...rep); return t; };
   const grain = tex(256, 256, (k, w, h) => { const d = k.createImageData(w, h); for (let i = 0; i < d.data.length; i += 4) { const v = 190 + Math.random() * 65; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } k.putImageData(d, 0, 0); }, [5, 5]);
-  const metal = (c, r, b = .6) => new T.MeshPhysicalMaterial({ color: c, metalness: 1, roughness: r, roughnessMap: grain, bumpMap: grain, bumpScale: b * .12, clearcoat: .35, clearcoatRoughness: .3, envMapIntensity: 1.5 });
+  const metal = (c, r, b = .6) => new T.MeshStandardMaterial({ color: c, metalness: 1, roughness: r * .82, roughnessMap: grain, bumpMap: grain, bumpScale: b * .12, envMapIntensity: 2.15 });
   const METAL = { pchm: { a: metal('#f2b32f', .38, 1.3) }, unity: { a: metal('#dd9466', .3), b: metal('#7a412a', .42, .9), c: metal('#a96440', .38) }, navi: { a: metal('#e3e6ea', .26), b: metal('#5d6167', .44, .9) } };
   const steel = metal('#cfd3d8', .3, .2);
 
@@ -49,7 +49,7 @@ async function start() {
       const geo = new T.ExtrudeGeometry(shapes, { depth: Math.max(.004, l.h - l.b * 2), bevelEnabled: true, bevelThickness: l.b, bevelSize: l.b, bevelOffset: -l.b, bevelSegments: 3, curveSegments: 1 });
       const m = new T.Mesh(geo, METAL[id][l.m]); m.position.z = l.z + l.b - .05; (l.back ? rear : body).add(m);
     }
-    const cloth = new T.MeshPhysicalMaterial({ map: CLOTH[id], roughness: .62, metalness: 0, sheen: 1, sheenRoughness: .35, sheenColor: '#ffffff', side: T.DoubleSide, envMapIntensity: .55 }), straps = [];
+    const cloth = new T.MeshStandardMaterial({ map: CLOTH[id], roughness: .62, side: T.DoubleSide, envMapIntensity: .75 }), straps = [];
     for (const side of [-1, 1]) { const geo = new T.PlaneGeometry(1, 1, 8, ROWS), uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * 1.9 + (side > 0 ? .42 : 0)); const m = new T.Mesh(geo, cloth); m.frustumCulled = false; g.add(m); straps.push([m, side]); }
     let clip = null; if (S.clip) { clip = new T.Mesh(new T.BoxGeometry(S.w + .05, .52, .1), steel); g.add(clip); }
     g.scale.setScalar(S.k); return { id, g, body, straps, clip, S, yaw: 0, spin: 0, x: 0, v: 0, tilt: 0, tv: 0 };
@@ -85,7 +85,10 @@ async function start() {
   const drop = e => { if (!held) return; const dx = e.clientX - held.x, dy = e.clientY - held.y, ms = performance.now() - held.t; held = null; drag = 0; if (e.type === 'pointercancel') return; if (Math.abs(dx) > Math.min(110, W * .16) || (Math.abs(dx) > 28 && Math.abs(dx) / ms > .35)) go(dx < 0 ? 1 : -1); else if (Math.hypot(dx, dy) < 8) spin(); };
   box.addEventListener('pointerup', drop); box.addEventListener('pointercancel', drop); box.addEventListener('pointerleave', () => { if (!held) tx = ty = 0; });
 
-  await (gl.compileAsync ? gl.compileAsync(world, cam) : 0); for (const m of list) { m.g.visible = true; } gl.domElement.style.opacity = 1;
+  // Draw every part once, tiny and unseen, a piece at a time, so the first real look is instant
+  if (gl.compileAsync) await gl.compileAsync(world, cam);
+  { const parts = []; world.traverse(o => { if (o.isMesh) { parts.push(o); o.visible = false; } }); const tiny = new T.WebGLRenderTarget(8, 8); for (const o of parts) { o.visible = true; gl.setRenderTarget(tiny); gl.render(world, cam); gl.setRenderTarget(null); gl.setScissorTest(true); gl.setScissor(0, 0, 2, 2); gl.render(world, cam); gl.setScissorTest(false); o.visible = false; await breathe(); } for (const o of parts) o.visible = true; tiny.dispose(); }
+  gl.domElement.style.opacity = 1;
   const clock = new T.Clock(); let now = 0;
   function tick() {
     if (!seen) return; requestAnimationFrame(tick);
