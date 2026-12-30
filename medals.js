@@ -1,13 +1,18 @@
 // My race medals, modelled in metal. Swipe to change, tap to spin.
 import * as T from './three.module.min.js';
-const box = document.querySelector('.case'), hang = document.querySelector('.hang'), plates = [...document.querySelectorAll('.plates article')], calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let box, hang, plates, kept; const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mix = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-let gl = null; try { gl = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }); } catch { /* the race details still show as text */ }
-if (gl && box) start();
+let gl = null; const breathe = () => new Promise(f => setTimeout(f, 24));
+export function mount(section) {
+  if (kept) { if (kept !== section) section.replaceWith(kept); return; }
+  kept = section; box = section.querySelector('.case'); hang = section.querySelector('.hang'); plates = [...section.querySelectorAll('.plates article')];
+  try { gl = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }); } catch { return; /* the race details still show as text */ }
+  start();
+}
 
 async function start() {
-  const data = await (await fetch('medals.json')).json();
-  document.documentElement.classList.add('metal'); box.append(gl.domElement); gl.domElement.setAttribute('aria-hidden', 'true');
+  const data = await (await fetch('medals.json')).json(); await breathe();
+  gl.domElement.style.cssText = 'opacity:0;transition:opacity .9s'; gl.domElement.setAttribute('aria-hidden', 'true');
   gl.toneMapping = T.ACESFilmicToneMapping; gl.toneMappingExposure = 1.05;
   const world = new T.Scene(), cam = new T.PerspectiveCamera(26, 1, .1, 60);
 
@@ -65,13 +70,14 @@ async function start() {
     if (m.clip) { m.clip.position.set(0, S.top + .34, 0); m.clip.rotation.y = yaw; }
   }
 
-  const list = plates.map(p => build(p.dataset.medal)); for (const m of list) world.add(m.g);
+  const list = []; for (const p of plates) { const m = build(p.dataset.medal); list.push(m); world.add(m.g); await breathe(); } // a little at a time, so nothing stutters
+  document.documentElement.classList.add('metal'); box.append(gl.domElement);
   let at = 0, W = 1, H = 1, gapX = 6, drag = 0, held = null, mx = 0, my = 0, tx = 0, ty = 0, seen = false, base = 0, cur = 0, last = 0;
   function size() { const r = box.getBoundingClientRect(); W = r.width; H = r.height; gl.setPixelRatio(Math.min(devicePixelRatio, 2)); gl.setSize(W, H, false); cam.aspect = W / H; const need = Math.max(5, 3.2 / cam.aspect); cam.position.set(0, 0, need / 2 / Math.tan(13 * Math.PI / 180)); base = need * .1; cam.updateProjectionMatrix(); gapX = need * cam.aspect * .5 + 3; }
   size(); new ResizeObserver(size).observe(box);
   function show() { plates.forEach((p, i) => { p.classList.toggle('on', i === at); p.setAttribute('aria-hidden', i !== at); }); hang.style.setProperty('--metal', getComputedStyle(plates[at]).getPropertyValue('--metal')); }
   const go = d => { at = (at + d + list.length) % list.length; dir = d; const m = list[at]; m.spin = m.yaw = 0; show(); }; let dir = 1; show();
-  document.querySelectorAll('.turn button').forEach(b => b.addEventListener('click', () => go(+b.dataset.go)));
+  hang.querySelectorAll('.turn button').forEach(b => b.addEventListener('click', () => go(+b.dataset.go)));
   const spin = () => { list[at].spin += Math.PI * (tx < 0 ? -1 : 1); };
   box.addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(1); else if (e.key === 'ArrowLeft') go(-1); else if (e.key === 'Enter' || e.key === ' ') spin(); else return; e.preventDefault(); });
   box.addEventListener('pointerdown', e => { if (e.button) return; held = { x: e.clientX, y: e.clientY, t: performance.now() }; try { box.setPointerCapture(e.pointerId); } catch { /* fine */ } });
@@ -79,6 +85,7 @@ async function start() {
   const drop = e => { if (!held) return; const dx = e.clientX - held.x, dy = e.clientY - held.y, ms = performance.now() - held.t; held = null; drag = 0; if (e.type === 'pointercancel') return; if (Math.abs(dx) > Math.min(110, W * .16) || (Math.abs(dx) > 28 && Math.abs(dx) / ms > .35)) go(dx < 0 ? 1 : -1); else if (Math.hypot(dx, dy) < 8) spin(); };
   box.addEventListener('pointerup', drop); box.addEventListener('pointercancel', drop); box.addEventListener('pointerleave', () => { if (!held) tx = ty = 0; });
 
+  await (gl.compileAsync ? gl.compileAsync(world, cam) : 0); for (const m of list) { m.g.visible = true; } gl.domElement.style.opacity = 1;
   const clock = new T.Clock(); let now = 0;
   function tick() {
     if (!seen) return; requestAnimationFrame(tick);

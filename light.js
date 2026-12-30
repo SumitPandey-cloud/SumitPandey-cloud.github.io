@@ -10,6 +10,7 @@ const LOOK = { // main colour, accent colour, kind (1 rainbow wave, 2 spinning r
 const canvas = document.createElement('canvas'); canvas.id = 'light'; canvas.setAttribute('aria-hidden', 'true');
 let gl = null;
 try { gl = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); } catch { /* the page still works as text */ }
+let onArrive = () => {}; // filled in once the light is running
 if (gl) run();
 
 async function run() {
@@ -83,13 +84,15 @@ async function run() {
   const glow = new T.Points(few, haze); glow.frustumCulled = false; if (!small) world.add(glow);
 
   // Each section says which shape it wants and where
-  const stops = $$('[data-shape]').map(el => ({ el, id: el.dataset.shape, x: +(el.dataset.x ?? 0), y: +(el.dataset.y ?? 0), s: +(el.dataset.s ?? 1), rx: +(el.dataset.rx ?? 0), ry: +(el.dataset.ry ?? 0), dim: +(el.dataset.dim ?? 1), top: 0, h: 1 }));
+  const read = () => $$('[data-shape]').map(el => ({ el, my: el.dataset.my, md: el.dataset.mdim, id: el.dataset.shape, x: +(el.dataset.x ?? 0), y: +(el.dataset.y ?? 0), s: +(el.dataset.s ?? 1), rx: +(el.dataset.rx ?? 0), ry: +(el.dataset.ry ?? 0), dim: +(el.dataset.dim ?? 1), top: 0, h: 1 }));
+  let stops = read();
+  const measure = () => { for (const s of stops) { const r = s.el.getBoundingClientRect(); s.top = r.top + scrollY; s.h = r.height; } };
   function size() {
     const was = wide; W = innerWidth; H = innerHeight; wide = W > H * .95; hh = Math.tan(16 * Math.PI / 180) * 12; hw = hh * W / H;
     const dpr = Math.min(devicePixelRatio, small ? 2 : 1.75) * [1, 1, .8, .65][level]; gl.setPixelRatio(dpr); gl.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix();
     u.size.value = dpr * clamp(H / 400, 1.65, 2.8) * (small ? .85 : 1); if (glow) glow.material.uniforms.size.value = u.size.value * 6.5;
-    if (cache.name && stops.some(s => s.id === 'name')) { cache.name = word(); shown = ''; }
-    for (const s of stops) { const r = s.el.getBoundingClientRect(); s.top = r.top + scrollY; s.h = r.height; }
+    if (cache.name) { cache.name = word(); shown = ''; }
+    measure();
   }
   // Atmosphere: a soft pool of coloured light behind each shape, and slow drifting dust in front and behind
   const TINT = { name: '#5b6cff', drone: '#4d7dff', helmet: '#ff9d1a', mail: '#2f6bff', wave: '#b548ff', globe: '#1fb7b0', helix: '#12b3a4', dust: '#3a4a86', runner: '#ff5a1f', link: '#2f5fff', diya: '#ff8a14', spark: '#8a5bff', reach: '#1d4fd8', ujjain: '#ff7a14', pune: '#d8452b', mumbai: '#2468e0', patna: '#c98a1c', panna: '#0fae6c', nagar: '#b5493a' };
@@ -101,7 +104,7 @@ async function run() {
     }` })); pool.frustumCulled = false; pool.renderOrder = -2; world.add(pool);
   const MOTES = small ? 260 : 620, mp = new Float32Array(MOTES * 3), ms = new Float32Array(MOTES); for (let i = 0; i < MOTES; i++) { mp.set([(Math.random() - .5) * 26, (Math.random() - .5) * 16, (Math.random() - .5) * 14 + 1], i * 3); ms[i] = Math.random(); }
   const mg = new T.BufferGeometry(); mg.setAttribute('position', new T.BufferAttribute(mp, 3)); mg.setAttribute('s', new T.BufferAttribute(ms, 1));
-  const lamps = !!document.querySelector('[data-shape=diya]'); // on the travel page the dust becomes floating lamps
+  let lamps = !!document.querySelector('[data-shape=diya]'); // on the travel page the dust becomes floating lamps
   const mu = { T: u.T, y: { value: 0 }, m: { value: new T.Vector2() }, d: { value: 1 }, c: air.c };
   const motes = new T.Points(mg, new T.ShaderMaterial({ uniforms: mu, transparent: true, depthTest: false, depthWrite: false, blending: T.AdditiveBlending, vertexShader: `attribute float s;uniform float T,y,d;uniform vec2 m;varying float a;void main(){vec3 p=position;float z=(p.z+8.)/16.;p.x+=sin(T*.12+s*40.)*.5+m.x*z*.5;p.y=mod(p.y+T*(.05+s*.09)+y*(.6+z*2.4)+8.,16.)-8.;p.y+=m.y*z*.3;vec4 v=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;gl_PointSize=d*(1.1+s*2.2)*12./-v.z;a=(.18+.5*s)*(.55+.45*sin(T*(.5+s)+s*50.));}`,
     fragmentShader: `uniform vec3 c;varying float a;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;gl_FragColor=vec4(mix(vec3(1.),c,.45),a*(1.-r)*.6);
@@ -110,13 +113,13 @@ async function run() {
   const ta = new T.Color(), tb = new T.Color(), spot = new T.Vector3(), spotB = new T.Vector3();
   let shown = '', lastW = innerWidth; size();
   addEventListener('resize', () => { if (innerWidth !== lastW || Math.abs(innerHeight - H) > 160) { lastW = innerWidth; size(); } });
-  new ResizeObserver(() => { for (const s of stops) { const r = s.el.getBoundingClientRect(); s.top = r.top + scrollY; s.h = r.height; } }).observe(document.body);
+  new ResizeObserver(measure).observe(document.body);
   const e = new T.Euler(), m4 = new T.Matrix4();
   function place(s, M, R, now) {
     const L = LOOK[s.id], isName = s.id === 'name', flat = s.id === 'dust' || isName, k = flat ? 1 : s.s * (wide ? Math.min(1, hw / 4.6) : (s.id === 'wave' ? hw / 4.5 : Math.min(1, hw / 2.35) * .72));
     const sway = calm ? 0 : 1; e.set(s.rx + ptr.y * (isName ? -.1 : -.16) + Math.sin(now * .5) * .03 * sway, s.ry + ptr.x * (isName ? .13 : .3) + (L[3] >= .1 ? now * L[3] * sway : Math.sin(now * .35) * (isName ? .04 : (s.id === 'globe' || s.id === 'reach') ? .4 : .16) * sway), 0);
     M.makeRotationFromEuler(e); R.setFromMatrix4(M); M.scale(new T.Vector3(k, k, k)); const lift = Math.sin(now * .8) * (flat ? 0 : .07) * sway;
-    M.setPosition(wide ? s.x * hw : 0, (wide ? s.y * hh : (flat ? s.y * hh : hh * (s.el.dataset.my ?? .42))) + lift, 0);
+    M.setPosition(wide ? s.x * hw : 0, (wide ? s.y * hh : (flat ? s.y * hh : hh * (s.my ?? .42))) + lift, 0);
   }
   const ptr = { x: 0, y: 0, tx: 0, ty: 0, px: 99, py: 99, on: 0 };
   addEventListener('pointermove', ev => { ptr.tx = ev.clientX / W * 2 - 1; ptr.ty = 1 - ev.clientY / H * 2; ptr.px = ptr.tx * hw; ptr.py = ptr.ty * hh; ptr.on = 1; }, { passive: true });
@@ -124,39 +127,63 @@ async function run() {
   addEventListener('pointerup', ev => { if (ev.pointerType !== 'mouse') ptr.on = 0; else ptr.on = 1; }, { passive: true });
   document.addEventListener('pointerleave', () => { ptr.on = 0; });
 
-  // Leaving a page: the light scatters, then the next page gathers it again
-  let leaving = false;
+  // Changing page never reloads anything. The text fades, and the same points fly from the shape you see into the next page's shape.
+  let jump = null, last = null, settle = null;
+  const wait = ms => new Promise(f => setTimeout(f, ms)), key = u => { const l = new URL(u, location); return l.origin + l.pathname.replace(/index\.html$/, ''); }, store = new Map();
+  const fetchPage = u => { const k = key(u); if (!store.has(k)) store.set(k, fetch(k).then(x => { if (!x.ok) throw x.status; return x.text(); }).then(t => new DOMParser().parseFromString(t, 'text/html')).catch(err => { store.delete(k); throw err; })); return store.get(k); };
+  const ours = a => a && a.origin === location.origin && !a.target && !a.hasAttribute('download') && /(\/|\.html)$/.test(a.pathname);
+  const warm = async u => { const d = await fetchPage(u); await load(d.querySelector('[data-shape]')?.dataset.shape || 'dust'); return d; };
+  store.set(key(location.href), Promise.resolve(new DOMParser().parseFromString(document.documentElement.outerHTML, 'text/html'))); store.delete(key(location.href));
+  addEventListener('pointerover', ev => { const a = ev.target.closest?.('a[href]'); if (ours(a)) warm(a.href).catch(() => {}); }, { passive: true });
+  let busy = false, queued = null;
+  async function visit(url, push) {
+    if (busy) { queued = [url, push]; return; } busy = true; root.classList.add('leaving'); settle = {};
+    let page; try { [page] = await Promise.all([warm(url), wait(calm ? 0 : 240)]); } catch { location.href = url; return; }
+    if (push) { history.replaceState({ y: scrollY }, ''); history.pushState({}, '', url); }
+    const main = document.importNode(page.querySelector('main'), true); document.title = page.title;
+    for (const q of ['meta[name=description]', 'link[rel=canonical]']) { const o = document.head.querySelector(q), n = page.head.querySelector(q); if (o && n) o.replaceWith(document.importNode(n, true)); }
+    const on = key(url); $$('.nav nav a').forEach(a => key(a.href) === on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+    $$('main')[0].replaceWith(main); onArrive.dress(main); root.style.scrollBehavior = 'auto'; const h = new URL(url, location).hash; scrollTo(0, 0); if (h) document.getElementById(h.slice(1))?.scrollIntoView(); else if (!push && history.state?.y) scrollTo(0, history.state.y); root.style.scrollBehavior = '';
+    stops = read(); measure(); y = scrollY; lamps = stops.some(q => q.id === 'diya'); const c = spotFor(y); await load(c.a.id).catch(() => { c.a.id = 'dust'; });
+    jump = { from: last || c.a, to: c.a, t: calm ? 1 : 0 }; settle = null; for (const q of stops) load(q.id).catch(() => { q.id = 'dust'; });
+    root.classList.remove('leaving'); await wait(calm ? 0 : 180); onArrive.reveal(main); main.tabIndex = -1; main.focus({ preventScroll: true });
+    while (jump) await wait(60); busy = false; onArrive.settled(main); if (queued) { const q = queued; queued = null; if (key(q[0]) !== key(location.href) || q[1] === false) visit(...q); }
+  }
   document.addEventListener('click', ev => {
-    const a = ev.target.closest('a[href]'); if (!a || ev.defaultPrevented || ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || calm) return;
-    const to = new URL(a.href); if (to.origin !== location.origin || to.pathname === location.pathname) return;
-    ev.preventDefault(); leaving = true; root.classList.add('leaving'); setTimeout(() => { location.href = a.href; }, 620);
+    const a = ev.target.closest('a[href]'); if (!ours(a) || ev.defaultPrevented || ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+    if (key(a.href) === key(location.href)) { if (!a.hash) { ev.preventDefault(); scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); } return; }
+    ev.preventDefault(); visit(a.href, true);
   });
-  addEventListener('pageshow', ev => { if (ev.persisted) { leaving = false; root.classList.remove('leaving'); } });
+  history.scrollRestoration = 'manual'; let where = key(location.href); addEventListener('popstate', () => { const k = key(location.href); if (k !== where || k !== document.querySelector('link[rel=canonical]')?.href.replace(/^https?:\/\/[^/]+/, location.origin)) visit(location.href, false); where = k; });
+  const leaving = false;
+  // Which two shapes belong to a scroll position, and how far between them
+  function spotFor(y) { const mid = y + H / 2; let i = 0; while (i < stops.length - 1 && mid > stops[i + 1].top) i++; const a = stops[i], b = stops[Math.min(i + 1, stops.length - 1)], span = Math.min(H * .62, a.h * .5); return { i, a, b, mid, t: a === b ? 0 : clamp((mid - (a.top + a.h - span)) / span) }; }
 
-  const setAB = (a, b) => { const key = a.id + '|' + b.id; if (key === shown) return; shown = key; const A = cache[a.id], B = cache[b.id]; geo.setAttribute('pA', A.p); geo.setAttribute('nA', A.n); geo.setAttribute('pB', B.p); geo.setAttribute('nB', B.n); for (const n of ['pA', 'nA', 'pB', 'nB']) few.setAttribute(n, geo.getAttribute(n)); };
+  const setAB = (a, b) => { const k = a.id + '|' + b.id; if (k === shown) return; shown = k; const A = cache[a.id], B = cache[b.id]; geo.setAttribute('pA', A.p); geo.setAttribute('nA', A.n); geo.setAttribute('pB', B.p); geo.setAttribute('nB', B.n); for (const n of ['pA', 'nA', 'pB', 'nB']) few.setAttribute(n, geo.getAttribute(n)); };
   await load('dust'); await load(stops[0]?.id || 'dust').catch(() => {});
   if (stops.length) for (const s of stops) load(s.id).catch(() => { s.id = 'dust'; });
   world.add(cloud); root.classList.add('ready');
+  // Have the other pages and their first shapes waiting before they are asked for
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 400)); setTimeout(() => idle(async () => { for (const a of $$('.nav a')) if (key(a.href) !== key(location.href)) await warm(a.href).catch(() => {}); await load('name').catch(() => {}); }), 1200);
   // If the device can't keep up, quietly lower the quality instead of stuttering
   let spent = 0, frames = 0;
   function ease(raw) {
-    if (document.hidden || raw > .25 || now < 3) { spent = frames = 0; return; } // ignore the first moments, while the page is still loading
+    if (document.hidden || raw > .25 || now < 3 || busy) { spent = frames = 0; return; } // ignore the first moments, while the page is still loading
     spent += raw; if (++frames < 60) return;
     if (spent / frames > [.024, .027, .036][level] && level < 3) { level++; glow.visible = false; if (level > 1) size(); geo.setDrawRange(0, [0, small ? 15000 : 22000, small ? 12000 : 17000, small ? 9000 : 12000][level]); if (level > 1) u.size.value *= 1.18; }
     spent = frames = 0;
   }
   const clock = new T.Clock(); let now = 0, y = scrollY;
   function tick() {
-    const raw = clock.getDelta(), dt = Math.min(raw, .05); ease(raw); now += dt; const k = 1 - Math.exp(-dt * 5); y = calm ? scrollY : mix(y, scrollY, 1 - Math.exp(-dt * 9));
+    const raw = clock.getDelta(), dt = Math.min(raw, .05); ease(raw); now += dt; const k = 1 - Math.exp(-dt * 5); if (!jump && !settle) y = calm ? scrollY : mix(y, scrollY, 1 - Math.exp(-dt * 9));
     ptr.x = mix(ptr.x, ptr.tx, k); ptr.y = mix(ptr.y, ptr.ty, k); u.mouse.value.x = mix(u.mouse.value.x, ptr.px, 1 - Math.exp(-dt * 14)); u.mouse.value.y = mix(u.mouse.value.y, ptr.py, 1 - Math.exp(-dt * 14)); u.push.value = calm ? 0 : mix(u.push.value, ptr.on, k);
-    const mid = y + H / 2; let i = 0; while (i < stops.length - 1 && mid > stops[i + 1].top) i++;
-    const a = stops[i], b = stops[Math.min(i + 1, stops.length - 1)];
-    // hold each shape while its section is on screen, change over near the boundary
-    const span = Math.min(H * .62, a.h * .5), t = a === b ? 0 : clamp((mid - (a.top + a.h - span)) / span);
+    let { i, a, b, t, mid } = spotFor(y);
+    if (settle) { settle.a ??= a; settle.b ??= b; settle.t ??= t; settle.go ??= t > .5 ? 1 : 0; settle.t += (settle.go - settle.t) * (1 - Math.exp(-dt * 14)); a = settle.a; b = settle.b; t = settle.t; last = settle.go ? b : a; }
+    else if (jump) { jump.t = Math.min(1, jump.t + dt / 1.25); a = jump.from; b = jump.to; t = jump.t; if (jump.t >= 1) jump = null; }
     const A = cache[a.id] ? a : { ...a, id: 'dust' }, B = cache[b.id] ? b : { ...b, id: 'dust' }; setAB(A, B); u.mixed.value = calm ? Math.round(t) : t;
     place(A, u.MA.value, u.RA.value, now); place(B, u.MB.value, u.RB.value, now);
-    const LA = LOOK[A.id], LB = LOOK[B.id]; u.a0.value.set(LA[0]); u.a1.value.set(LA[1]); u.b0.value.set(LB[0]); u.b1.value.set(LB[1]); u.KA.value = LA[2]; u.KB.value = LB[2]; const dm = q => q.dim * (!wide && q.el.dataset.mdim ? +q.el.dataset.mdim : 1); u.dimA.value = A.id === 'dust' ? .34 * dm(a) : dm(a); u.dimB.value = B.id === 'dust' ? .34 * dm(b) : dm(b);
-    u.T.value = calm ? 0 : now; u.scan.value = calm ? 99 : hh * 1.5 - (now * .75 % (hh * 3.6)); u.burst.value = calm ? 0 : leaving ? Math.min(1, u.burst.value + dt * 1.9) : Math.max(0, u.burst.value - dt * .52);
+    const LA = LOOK[A.id], LB = LOOK[B.id]; u.a0.value.set(LA[0]); u.a1.value.set(LA[1]); u.b0.value.set(LB[0]); u.b1.value.set(LB[1]); u.KA.value = LA[2]; u.KB.value = LB[2]; const dm = q => q.dim * (!wide && q.md ? +q.md : 1); u.dimA.value = A.id === 'dust' ? .34 * dm(a) : dm(a); u.dimB.value = B.id === 'dust' ? .34 * dm(b) : dm(b);
+    u.T.value = calm ? 0 : now; u.scan.value = calm ? 99 : hh * 1.5 - (now * .75 % (hh * 3.6)); u.burst.value = calm ? 0 : leaving ? Math.min(1, u.burst.value + dt * 1.9) : Math.max(0, u.burst.value - dt * .7);
     spot.setFromMatrixPosition(u.MA.value).lerp(spotB.setFromMatrixPosition(u.MB.value), smooth(t)); air.at.value.set(spot.x / hw, spot.y / hh); air.asp.value = W / H;
     air.c.value.copy(ta.set(TINT[A.id])).lerp(tb.set(TINT[B.id]), smooth(t)); const lum = q => q.id === 'dust' ? .35 : q.id === 'name' ? .75 : 1; air.k.value = mix(lum(A), lum(B), t) * (1 - u.burst.value * .8) * (1 + Math.sin(t * 3.1416) * .5) * (wide ? 1 : .8);
     mu.y.value = y / H; mu.m.value.set(ptr.x, ptr.y); mu.d.value = u.size.value * (lamps ? 1.7 : .8);
@@ -165,24 +192,30 @@ async function run() {
   }
   u.burst.value = calm ? 0 : 1; tick();
 }
-// A quiet index down the side: shows where you are, and takes you anywhere
-{
-  const named = $$('[data-label]'); if (named.length > 2) {
+// The parts of a page that need setting up each time one arrives
+let mark = () => {}, io = null; addEventListener('scroll', () => mark(), { passive: true });
+function dress(main) {
+  document.querySelector('.rail')?.remove(); mark = () => {};
+  const named = $$('[data-label]', main); if (named.length > 2) { // a quiet index down the side
     const nav = document.createElement('nav'); nav.className = 'rail'; nav.setAttribute('aria-label', 'On this page');
     named.forEach(s => { const a = document.createElement('a'); a.href = '#' + s.id; a.innerHTML = '<i></i><span></span>'; a.lastChild.textContent = s.dataset.label; nav.append(a); }); document.body.append(nav);
-    const mark = () => { let on = 0; named.forEach((s, i) => { if (s.getBoundingClientRect().top < innerHeight * .5) on = i; }); [...nav.children].forEach((a, i) => i === on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); };
-    mark(); addEventListener('scroll', mark, { passive: true });
+    mark = () => { let on = 0; named.forEach((s, i) => { if (s.getBoundingClientRect().top < innerHeight * .5) on = i; }); [...nav.children].forEach((a, i) => i === on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); }; mark();
   }
+  // headlines arrive word by word
+  if (!calm) $$('.say h1.rise, .say h2.rise, .read h2', main).forEach(h => {
+    const t = h.textContent; h.setAttribute('aria-label', t); h.classList.add('words'); h.replaceChildren(...t.split(' ').flatMap((w, i) => { const o = document.createElement('span'), n = document.createElement('span'); o.setAttribute('aria-hidden', 'true'); n.textContent = w; n.style.setProperty('--w', i); o.append(n); return i ? [' ', o] : [o]; }));
+  });
 }
-// Headlines arrive word by word
-if (!calm) $$('.say h1.rise, .say h2.rise, .read h2').forEach(h => {
-  const t = h.textContent; h.setAttribute('aria-label', t); h.classList.add('words'); h.replaceChildren(...t.split(' ').flatMap((w, i) => { const o = document.createElement('span'), n = document.createElement('span'); o.setAttribute('aria-hidden', 'true'); n.textContent = w; n.style.setProperty('--w', i); o.append(n); return i ? [' ', o] : [o]; }));
-});
 // Numbers count up to their real value
 const count = b => { const end = b.textContent, m = end.match(/[\d.,]+/); if (!m) return; const v = parseFloat(m[0].replace(/,/g, '')), dp = (m[0].split('.')[1] || '').length, t0 = performance.now(); b.setAttribute('aria-label', end); b.style.minWidth = b.offsetWidth + 'px';
   (function f(n) { const k = clamp((n - t0) / 1500), e = 1 - (1 - k) ** 4; b.textContent = k < 1 ? end.replace(m[0], (v * e).toLocaleString('en-IN', { minimumFractionDigits: dp, maximumFractionDigits: dp }).replace(/^(\d+),(\d+)$/, '$1,$2')) : end; if (k < 1) requestAnimationFrame(f); })(t0); };
 // Text rises in once, as you reach it
-if (!calm && 'IntersectionObserver' in window) {
-  const io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target.classList.add('in'); if (x.target.matches('.nums')) x.target.querySelectorAll('b').forEach(count); io.unobserve(x.target); } }), { threshold: .18 });
-  root.classList.add('reveal'); $$('.rise').forEach(x => io.observe(x));
+function reveal(main) {
+  if (calm || !('IntersectionObserver' in window)) return; io?.disconnect();
+  io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting) { x.target.classList.add('in'); if (x.target.matches('.nums')) x.target.querySelectorAll('b').forEach(count); io.unobserve(x.target); } }), { threshold: .18 });
+  root.classList.add('reveal'); $$('.rise', main).forEach(x => io.observe(x));
 }
+// The medals are built once, only after the page has settled, and kept for the next visit
+const settled = main => { const m = main.querySelector('.medals[data-src]'); if (m) import(m.dataset.src).then(x => x.mount(m)).catch(() => {}); };
+onArrive = Object.assign(() => {}, { dress, reveal, settled });
+{ const main = document.querySelector('main'); dress(main); reveal(main); setTimeout(() => settled(main), gl ? 900 : 0); }
