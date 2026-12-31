@@ -239,7 +239,7 @@ async function run() {
   // If the device can't keep up, quietly lower the quality instead of stuttering
   let spent = 0, frames = 0;
   function ease(raw) {
-    if (document.hidden || raw > .25 || now < 4 || busy) { spent = frames = 0; return; } // ignore the first moments, while the page is still loading
+    if (document.hidden || raw > .09 || now < 4 || busy) { spent = frames = 0; return; } // ignore loading, and a covered window that the browser itself slows down
     spent += raw; if (++frames < 60) return;
     if (spent / frames > [.024, .027, .036][level] && level < 3) { level++; glow.visible = false; if (level > 1) { size(); u.size.value *= 1.18; } geo.setDrawRange(0, [0, small ? 15000 : 22000, small ? 12000 : 17000, small ? 9000 : 12000][level]); }
     spent = frames = 0;
