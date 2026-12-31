@@ -180,7 +180,7 @@ async function run() {
     u.M.value.makeRotationFromEuler(e); u.R.value.setFromMatrix4(u.M.value); u.M.value.scale(v3.set(s.at.k, s.at.k, s.at.k)); u.M.value.setPosition(s.at.x, s.at.y + Math.sin(now * .7) * (free || name ? 0 : .045) * sway, 0);
   }
   const ptr = { x: 0, y: 0, tx: 0, ty: 0, px: 99, py: 99, on: 0 };
-  addEventListener('pointermove', ev => { if (ev.pointerType === 'touch') return; ptr.tx = ev.clientX / W * 2 - 1; ptr.ty = 1 - ev.clientY / H * 2; ptr.px = ptr.tx * hw; ptr.py = ptr.ty * hh; if (!ptr.on) u.mouse.value.set(ptr.px, ptr.py, 0); ptr.on = 1; }, { passive: true });
+  addEventListener('pointermove', ev => { if (ev.pointerType === 'touch') return; ptr.tx = ev.clientX / canvas.clientWidth * 2 - 1; ptr.ty = 1 - ev.clientY / canvas.clientHeight * 2; ptr.px = ptr.tx * hw; ptr.py = ptr.ty * hh; if (!ptr.on) u.mouse.value.set(ptr.px, ptr.py, 0); ptr.on = 1; }, { passive: true });
   document.addEventListener('pointerleave', () => { ptr.on = 0; });
 
   // Changing page never reloads anything. The words fade while the same points already flow into the next page's shape.
