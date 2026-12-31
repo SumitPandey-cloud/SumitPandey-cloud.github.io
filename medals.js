@@ -73,7 +73,7 @@ async function start() {
   const list = []; for (const p of plates) { const m = build(p.dataset.medal); list.push(m); world.add(m.g); await breathe(); } // a little at a time, so nothing stutters
   document.documentElement.classList.add('metal'); box.append(gl.domElement);
   let at = 0, W = 1, H = 1, gapX = 6, drag = 0, held = null, mx = 0, my = 0, tx = 0, ty = 0, seen = false, base = 0, cur = 0, last = 0;
-  function size() { const r = box.getBoundingClientRect(); W = r.width; H = r.height; gl.setPixelRatio(Math.min(devicePixelRatio, 2)); gl.setSize(W, H, false); cam.aspect = W / H; const need = Math.max(5, 3.2 / cam.aspect); cam.position.set(0, 0, need / 2 / Math.tan(13 * Math.PI / 180)); base = need * .1; cam.updateProjectionMatrix(); gapX = need * cam.aspect * .5 + 3; }
+  function size() { const r = box.getBoundingClientRect(); W = r.width; H = r.height; gl.setPixelRatio(Math.min(devicePixelRatio, 2)); gl.setSize(W, H, false); cam.aspect = W / H; const need = Math.max(6, 3.7 / cam.aspect); cam.position.set(0, 0, need / 2 / Math.tan(13 * Math.PI / 180)); base = need * .1; cam.updateProjectionMatrix(); gapX = need * cam.aspect * .5 + 3; }
   size(); new ResizeObserver(size).observe(box);
   function show() { plates.forEach((p, i) => { p.classList.toggle('on', i === at); p.setAttribute('aria-hidden', i !== at); }); hang.style.setProperty('--metal', getComputedStyle(plates[at]).getPropertyValue('--metal')); }
   const go = d => { at = (at + d + list.length) % list.length; dir = d; const m = list[at]; m.spin = m.yaw = 0; show(); }; let dir = 1; show();

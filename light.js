@@ -36,8 +36,7 @@ async function run() {
   const coming = {};
   const load = id => coming[id] ??= (async () => {
     if (id === 'dust') return cache[id] = dust();
-    if (id === 'name') { const d = await load('dust'); await document.fonts.load('700 100px Inter').catch(() => {}); letter(); return cache[id] = d; } // the name is lettering, not points
-    const r = await fetch(id + '.bin?v=2'); if (!r.ok) throw new Error(id); const b = await r.arrayBuffer(); await turnOf(); return cache[id] = fromBin(b);
+    const r = await fetch((id === 'name' && !wide ? 'name2' : id) + '.bin?v=2'); if (!r.ok) throw new Error(id); const b = await r.arrayBuffer(); await turnOf(); return cache[id] = fromBin(b);
   })().catch(err => { delete coming[id]; throw err; });
 
   // Where every point wants to be right now, and what colour. Shared by the motion and the drawing.
@@ -97,43 +96,6 @@ async function run() {
   const few = new T.BufferGeometry(); few.setDrawRange(0, 4500); few.setAttribute('seed', geo.getAttribute('seed'));
   const glow = new T.Points(few, haze); glow.frustumCulled = false; glow.visible = !small; world.add(glow);
 
-  // Your name: solid letters with one soft light travelling across them
-  const name = { mask: { value: null }, box: { value: new T.Vector2(1, 1) }, px: { value: new T.Vector2(1, 1) }, pad: { value: 1 }, at: { value: new T.Vector2() }, on: { value: 0 }, sweep: { value: 0 }, c: { value: new T.Color() } };
-  const sign = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: name, transparent: true, depthTest: false, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
-    vertexShader: 'varying vec2 p;uniform vec2 box;uniform float pad;void main(){p=position.xy*(box+pad);gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(p,0.,1.);}',
-    fragmentShader: `varying vec2 p;uniform sampler2D mask;uniform vec2 box,px,at;uniform float on,sweep;uniform vec3 c;
-    float m(vec2 q,float l){return textureLod(mask,q/box*.5+.5,l).r;}
-    void main(){
-      float ink=texture2D(mask,p/box*.5+.5).r,h=box.y; vec2 to=at-p; float d=length(to*vec2(.62,1.))/h;
-      float beam=exp(-d*d*.42),core=exp(-d*d*1.5);
-      vec2 e=px*5.; vec2 g=vec2(m(p-vec2(e.x,0.),2.6)-m(p+vec2(e.x,0.),2.6),m(p-vec2(0.,e.y),2.6)-m(p+vec2(0.,e.y),2.6));
-      float rim=max(dot(g,normalize(to+vec2(0.,h*.35))),0.);
-      vec3 face=mix(vec3(.105,.115,.17),vec3(.19,.205,.29),smoothstep(-h,h,p.y));
-      face=mix(face,vec3(.80,.83,.95),beam*.86)+vec3(1.,.97,.92)*core*.22+rim*(.16+beam*.9);
-      float spill=0.,w=1.,j=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453); // light slipping past the letters
-      for(int i=0;i<18;i++){float k=(float(i)+j)/18.;spill+=m(p+to*k*.34,3.)*w;w*=.9;}
-      vec3 air=mix(c,vec3(.62,.68,.9),.22)*spill*.021*exp(-d*d*.16)*smoothstep(1.,.55,length(p/(box+h*.9)));
-      float x=p.x/box.x*.5+.5,front=sweep*1.5-.25,open=1.-smoothstep(front-.24,front,x),lead=exp(-pow((x-front+.13)*9.,2.))*(1.-smoothstep(.8,1.,sweep));
-      ink*=open; gl_FragColor=vec4((face+lead*.7)*ink+air*(1.-ink)*open,ink)*on;
-      #include <colorspace_fragment>
-    }` })); sign.frustumCulled = false; sign.renderOrder = 2; world.add(sign);
-  function letter() {
-    const c = document.createElement('canvas'), k = c.getContext('2d'), lines = wide ? ['Sumit Pandey'] : ['Sumit', 'Pandey'], edge = 72, full = small ? 1100 : 2200, px = 300, step = px * .93;
-    const font = f => { k.font = `700 ${f}px Inter, sans-serif`; try { k.letterSpacing = `${-f * .045}px`; } catch { /* optional */ } };
-    font(px); const b = lines.map(l => k.measureText(l)), left = Math.max(...b.map(q => q.actualBoundingBoxLeft)), wide_ = Math.max(...b.map(q => q.actualBoundingBoxLeft + q.actualBoundingBoxRight)), up = b[0].actualBoundingBoxAscent, down = b.at(-1).actualBoundingBoxDescent, z = (full - edge * 2) / wide_;
-    c.width = full; c.height = Math.ceil((up + down + step * (lines.length - 1)) * z + edge * 2); font(px * z); k.fillStyle = '#000'; k.fillRect(0, 0, c.width, c.height); k.fillStyle = '#fff';
-    lines.forEach((l, i) => { const own = b[i].actualBoundingBoxLeft + b[i].actualBoundingBoxRight; k.fillText(l, edge + ((wide_ - own) / 2 + b[i].actualBoundingBoxLeft) * z, edge + (up + step * i) * z); });
-    name.mask.value?.dispose(); const t = new T.CanvasTexture(c); t.colorSpace = T.NoColorSpace; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.anisotropy = 4; gl.initTexture(t); name.mask.value = t; sign.ink = { w: c.width, h: c.height, iw: c.width - edge * 2, ih: c.height - edge * 2 }; seats.clear();
-  }
-  let written = null;
-  function shine(dt) { // where the light is: it drifts by itself, and leans towards your pointer
-    const s = now_?.id === 'name' && !root.classList.contains('leaving') ? now_ : null; if (s && s.at?.iw && (s !== written || name.on.value < .02)) { if (name.on.value > .02 && s !== written) name.on.value = 0; written = s; name.sweep.value = calm ? 1 : 0; const q = sign.ink, k = s.at.iw / q.iw; name.box.value.set(q.w * k / 2, q.h * k / 2); name.px.value.set(k, k); name.pad.value = s.at.ih * (wide ? .55 : .2); sign.position.set(s.at.x, s.at.y, 0); }
-    else if (s && s.at?.iw) { const q = sign.ink, k = s.at.iw / q.iw; name.box.value.set(q.w * k / 2, q.h * k / 2); name.px.value.set(k, k); sign.position.set(s.at.x, s.at.y, 0); }
-    name.on.value = mix(name.on.value, s ? 1 : 0, 1 - Math.exp(-dt * (s ? 9 : 7))); if (s) name.sweep.value = Math.min(1, name.sweep.value + dt / 1.7);
-    const b = name.box.value, t = calm ? 1.1 : now * .42, lx = Math.sin(t) * b.x * .72, ly = b.y * (.35 + .25 * Math.sin(t * 1.7)), g = 1 - Math.exp(-dt * 2.4), p = u.push.value * .8; name.at.value.x = mix(name.at.value.x, mix(lx, ptr.px - sign.position.x, p * (ptr.on ? 1 : 0)), g); name.at.value.y = mix(name.at.value.y, mix(ly, ptr.py - sign.position.y, p * (ptr.on ? 1 : 0)), g);
-    name.c.value.copy(air.c.value); sign.visible = !!name.mask.value && (name.on.value > .004 || now < 1.5);
-  }
-
   // Each section says which shape it wants. The shape then takes the space its words leave free.
   const read = () => $$('main [data-shape]').map(el => ({ el, say: el.querySelector(':scope>.say'), id: el.dataset.shape, s: +(el.dataset.s ?? 1), rx: +(el.dataset.rx ?? 0), ry: +(el.dataset.ry ?? 0), dim: +(el.dataset.dim ?? 1), top: 0, h: 1, at: null }));
   let stops = read();
@@ -147,14 +109,13 @@ async function run() {
     const side = wide && !s.el.classList.contains('mid'), right = s.el.classList.contains('right'), nav = 76, gap = Math.max(20, W * .028); let x0 = W * .05, x1 = W * .95, y0 = nav, y1 = H - 36;
     if (side) { const l = s.say.offsetLeft, r = l + s.say.offsetWidth; if (right) { x0 = Math.max(56, W * .045); x1 = l - gap; } else { x0 = r + gap; x1 = W - Math.max(28, W * .035); } }
     else { const first = [...s.say.children].find(c => !c.matches('.drawn')); y1 = Math.max(nav + 110, Math.min(H, first ? first.offsetTop - 22 : H * .6)); }
-    if (s.id === 'name') { const q = sign.ink, iw = Math.min((x1 - x0) / W * 2 * hw * (wide ? .94 : .98), (y1 - y0) / H * 2 * hh * (wide ? .84 : .9) * q.iw / q.ih); s.at = { k: 1, iw, ih: iw * q.ih / q.iw, x: 0, y: (1 - (y0 + y1) / H) * hh }; return; }
     const same = [s.id, s.rx, s.ry, s.s, W, H, x0 | 0, x1 | 0, y1 | 0].join(); if (seats.has(same)) { s.at = seats.get(same); return; }
     // measure the shape as it will be seen, through its whole sway
-    const turn = LOOK[s.id][3] >= .1 ? [0, .8, 1.6, 2.4, 3.2, 4, 4.8, 5.6] : [-.2, 0, .2], q = TRIM[s.id] ?? .004, boxW = (x1 - x0) / W * 2 * hw, boxH = (y1 - y0) / H * 2 * hh; let k = 1, cx = 0, cy = 0;
+    const turn = LOOK[s.id][3] >= .1 ? [0, .8, 1.6, 2.4, 3.2, 4, 4.8, 5.6] : s.id === 'name' ? [0] : [-.2, 0, .2], q = TRIM[s.id] ?? .004, boxW = (x1 - x0) / W * 2 * hw, boxH = (y1 - y0) / H * 2 * hh; let k = 1, cx = 0, cy = 0;
     for (let pass = 0; pass < 2; pass++) {
       let ax = 1e9, bx = -1e9, ay = 1e9, by = -1e9;
       for (const t of turn) { e.set(s.rx, s.ry + t, 0); m4.makeRotationFromEuler(e); let c = 0; for (let j = 0; j < 1200; j += 3) { v3.set(got.some[j], got.some[j + 1], got.some[j + 2]).applyMatrix4(m4); const z = 12 / (12 - v3.z * k); xs[c] = v3.x * z; ys[c++] = v3.y * z; } xs.sort(); ys.sort(); const lo = Math.floor(xs.length * q), hi = xs.length - 1 - lo, tail = s.id === 'runner' ? Math.floor(xs.length * .06) : lo; ax = Math.min(ax, xs[tail]); bx = Math.max(bx, xs[hi]); ay = Math.min(ay, ys[lo]); by = Math.max(by, ys[hi]); }
-      k = Math.min(boxW / (bx - ax), boxH / (by - ay)) * (s.id === 'wave' ? 1.12 : .93); k = Math.min(k, s.s * 1.25); cx = (ax + bx) / 2; cy = (ay + by) / 2;
+      k = Math.min(boxW / (bx - ax), boxH / (by - ay)) * (s.id === 'name' ? (wide ? .56 : .78) : (s.id === 'wave' ? .86 : .93) * (wide ? .6 : .68)); if (s.id !== 'name') k = Math.min(k, s.s * 1.25); cx = (ax + bx) / 2; cy = (ay + by) / 2;
     }
     seats.set(same, s.at = { k, x: ((x0 + x1) / W - 1) * hw - cx * k, y: (1 - (y0 + y1) / H) * hh - cy * k });
   }
@@ -164,7 +125,7 @@ async function run() {
     const was = wide; W = innerWidth; H = innerHeight; wide = W > H * .95; hh = Math.tan(16 * Math.PI / 180) * 12; hw = hh * W / H;
     const dpr = Math.min(devicePixelRatio, small ? 2 : 1.75) * [1, 1, .8, .65][level]; sharp = dpr; gl.setPixelRatio(dpr); gl.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix();
     u.size.value = dpr * clamp(H / 400, 1.6, 2.6) * (small ? .85 : 1); haze.uniforms.size.value = u.size.value * 6.5;
-    if (cache.name && was !== wide) letter();
+    if (cache.name && was !== wide) { delete cache.name; delete coming.name; load('name').then(() => { measure(); if (now_?.id === 'name') aimAt(now_, true); }).catch(() => {}); }
     measure();
   }
   // Atmosphere: a soft pool of coloured light behind each shape, and slow drifting dust in front and behind
@@ -187,17 +148,17 @@ async function run() {
   // Ask the points to become a section's shape. Safe to call at any moment, even mid-flight.
   function aimAt(s, force) {
     if (s === now_ && !force) return; const got = cache[s.id]; if (!got || !s.at) return;
-    now_ = s; clockAge = 0; const L = LOOK[s.id]; u.shape.value = got.tex; u.K.value = L[2]; u.c0.value.set(L[0]); u.c1.value.set(L[1]); u.dim.value = loose(s.id) ? .2 * s.dim : s.id === 'name' ? 0 : s.dim;
-    tint.set(TINT[s.id]); want = !s.dim ? .3 : loose(s.id) ? .3 : s.id === 'name' ? .75 : 1; fitTo = loose(s.id) || s.id === 'name' ? .8 : clamp(s.at.k / (s.s * .95), .66, 1);
+    now_ = s; clockAge = 0; const L = LOOK[s.id]; u.shape.value = got.tex; u.K.value = L[2]; u.c0.value.set(L[0]); u.c1.value.set(L[1]); u.dim.value = loose(s.id) ? .2 * s.dim : s.dim;
+    tint.set(TINT[s.id]); want = !s.dim ? .3 : loose(s.id) ? .3 : s.id === 'name' ? .5 : .62; fitTo = loose(s.id) ? .8 : s.id === 'name' ? (wide ? .7 : .74) : clamp(s.at.k / (s.s * .95), .64, 1);
   }
   size();
   addEventListener('resize', () => { if (innerWidth !== lastW || Math.abs(innerHeight - H) > 160) { lastW = innerWidth; size(); } });
   let due = 0; const again = () => { cancelAnimationFrame(due); due = requestAnimationFrame(measure); }; const sizes = new ResizeObserver(again); sizes.observe(document.body); document.fonts.ready.then(again);
   const ready = s => load(s.id).then(() => { seat(s, stops.indexOf(s)); }).catch(() => { s.id = 'dust'; seat(s, 0); });
   function place(s, now) {
-    const free = loose(s.id) || s.id === 'name', L = LOOK[free ? 'dust' : s.id], sway = calm ? 0 : 1;
-    e.set(s.rx + ptr.y * (free ? -.04 : -.12) + Math.sin(now * .45) * .025 * sway, s.ry + ptr.x * (free ? .05 : .2) + (L[3] >= .1 ? now * L[3] * sway : L[3] ? now * L[3] * sway : Math.sin(now * .32) * .15 * sway), 0);
-    u.M.value.makeRotationFromEuler(e); u.R.value.setFromMatrix4(u.M.value); u.M.value.scale(v3.set(s.at.k, s.at.k, s.at.k)); u.M.value.setPosition(free ? 0 : s.at.x, free ? 0 : s.at.y + Math.sin(now * .7) * .045 * sway, 0);
+    const L = LOOK[s.id], name = s.id === 'name', free = loose(s.id), sway = calm ? 0 : 1;
+    e.set(s.rx + ptr.y * (free ? -.04 : name ? -.07 : -.12) + Math.sin(now * .45) * .025 * sway, s.ry + ptr.x * (free ? .05 : name ? .1 : .2) + (L[3] >= .1 ? now * L[3] * sway : L[3] ? now * L[3] * sway : Math.sin(now * .32) * (name ? .035 : .15) * sway), 0);
+    u.M.value.makeRotationFromEuler(e); u.R.value.setFromMatrix4(u.M.value); u.M.value.scale(v3.set(s.at.k, s.at.k, s.at.k)); u.M.value.setPosition(s.at.x, s.at.y + Math.sin(now * .7) * (free || name ? 0 : .045) * sway, 0);
   }
   const ptr = { x: 0, y: 0, tx: 0, ty: 0, px: 99, py: 99, on: 0 };
   addEventListener('pointermove', ev => { if (ev.pointerType === 'touch') return; ptr.tx = ev.clientX / W * 2 - 1; ptr.ty = 1 - ev.clientY / H * 2; ptr.px = ptr.tx * hw; ptr.py = ptr.ty * hh; if (!ptr.on) u.mouse.value.set(ptr.px, ptr.py, 0); ptr.on = 1; }, { passive: true });
@@ -239,7 +200,7 @@ async function run() {
   // If the device can't keep up, quietly lower the quality instead of stuttering
   let spent = 0, frames = 0;
   function ease(raw) {
-    if (document.hidden || raw > .09 || now < 4 || busy) { spent = frames = 0; return; } // ignore loading, and a covered window that the browser itself slows down
+    if (document.hidden || raw > .09 || now < 4 || busy) { spent = frames = 0; return; } // ignore the first moments, while the page is still loading
     spent += raw; if (++frames < 60) return;
     if (spent / frames > [.024, .027, .036][level] && level < 3) { level++; glow.visible = false; if (level > 1) { size(); u.size.value *= 1.18; } geo.setDrawRange(0, [0, small ? 15000 : 22000, small ? 12000 : 17000, small ? 9000 : 12000][level]); }
     spent = frames = 0;
@@ -257,7 +218,7 @@ async function run() {
     if (now_.at) place(now_, now); u.T.value = calm ? 0 : now; u.dt.value = Math.max(dt, .001); u.age.value = clockAge; u.fit.value = mix(u.fit.value, fitTo, g); advance();
     air.asp.value = W / H; const ax = now_.at.x / hw, ay = now_.at.y / hh; air.at.value.x = mix(air.at.value.x, ax, g); air.at.value.y = mix(air.at.value.y, ay, g); air.c.value.lerp(tint, g); air.k.value = mix(air.k.value, want * (wide ? 1 : .8), g);
     mu.y.value = mix(mu.y.value, y / H, 1 - Math.exp(-dt * 7)); mu.m.value.set(ptr.x, ptr.y); lampSize = mix(lampSize, lamps ? 1.7 : .8, g); mu.d.value = u.size.value * lampSize;
-    shine(dt); gl.render(world, cam);
+    gl.render(world, cam);
   }
   aimAt(stops[spotFor(scrollY)] || stops[0]); if (now_) air.c.value.copy(tint); tick(); root.classList.add('ready');
 }
