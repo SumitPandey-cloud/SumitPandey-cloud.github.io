@@ -81,7 +81,7 @@ async function run() {
   const DRAW = `attribute vec4 seed; varying vec3 col; varying float al; uniform highp sampler2D sPos,sCol; uniform float T,size,fit,push; uniform vec3 mouse;
     void main(){
       ivec2 cell=ivec2(gl_VertexID%${COLS},gl_VertexID/${COLS}); vec3 p=texelFetch(sPos,cell,0).xyz; vec4 c=texelFetch(sCol,cell,0);
-      vec2 d=p.xy-mouse.xy; float r=length(d),k=push*exp(-r*r*1.5); p.xy+=normalize(d+1e-4)*k*(.32+seed.y*.4); p.z+=k*(seed.z*1.4-.3);
+      vec2 d=p.xy-mouse.xy; float r=length(d),k=push*exp(-r*r*14.); p.xy+=normalize(d+1e-4)*k*(.09+seed.y*.12); p.z+=k*(seed.z*.4-.1);
       c.rgb+=k*.2*c.a; col=c.rgb; al=c.a;
       vec4 v=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v; gl_PointSize=size*fit*(.74+seed.w*.5)*12./-v.z;
     }`;
