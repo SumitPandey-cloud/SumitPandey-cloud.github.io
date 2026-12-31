@@ -81,9 +81,15 @@ async function run() {
   const DRAW = `attribute vec4 seed; varying vec3 col; varying float al; uniform highp sampler2D sPos,sCol; uniform float T,size,fit,push; uniform vec3 mouse;
     void main(){
       ivec2 cell=ivec2(gl_VertexID%${COLS},gl_VertexID/${COLS}); vec3 p=texelFetch(sPos,cell,0).xyz; vec4 c=texelFetch(sCol,cell,0);
-      vec2 d=p.xy-mouse.xy; float r=length(d),k=push*exp(-r*r*14.); p.xy+=normalize(d+1e-4)*k*(.09+seed.y*.12); p.z+=k*(seed.z*.4-.1);
-      c.rgb+=k*.2*c.a; col=c.rgb; al=c.a;
-      vec4 v=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v; gl_PointSize=size*fit*(.74+seed.w*.5)*12./-v.z;
+      // a small black hole follows the pointer: nearby dots spiral in, heat up and disappear, then return
+      float away=12./(12.-p.z),grow=1.; vec2 d=p.xy*away-mouse.xy; float r=length(d);
+      if(push>.004&&r<.6){
+        float k=push*smoothstep(.6,.17,r),t=fract(T*(.55+seed.z*.35)+seed.x),fall=t*t*k,to=mix(r,.1,fall),a=fall*(3.2+1.1/(r+.22)),cs=cos(a),sn=sin(a);
+        d=mat2(cs,sn,-sn,cs)*(d/max(r,1e-4))*to; p.xy=(mouse.xy+d)/away;
+        float hot=k*smoothstep(.5,.12,to); c.rgb=mix(c.rgb,vec3(1.7,1.05,.5),hot*.8); c.a*=mix(1.,smoothstep(0.,.16,t)*smoothstep(1.,.86,t),k); grow=1.-.3*hot;
+      }
+      col=c.rgb; al=c.a;
+      vec4 v=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v; gl_PointSize=grow*size*fit*(.74+seed.w*.5)*12./-v.z;
     }`;
   const mat = new T.ShaderMaterial({ uniforms: u, vertexShader: DRAW, fragmentShader: `varying vec3 col;varying float al;void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;float a=al*smoothstep(.5,.26,r);gl_FragColor=vec4(col*a,a);
     #include <colorspace_fragment>
@@ -95,6 +101,19 @@ async function run() {
     }` });
   const few = new T.BufferGeometry(); few.setDrawRange(0, 4500); few.setAttribute('seed', geo.getAttribute('seed'));
   const glow = new T.Points(few, haze); glow.frustumCulled = false; glow.visible = !small; world.add(glow);
+
+  // the hole itself: a dark core, a thin ring of light and a tilted disc around it
+  const hole = new T.Mesh(new T.PlaneGeometry(1.3, 1.3), new T.ShaderMaterial({ uniforms: { T: u.T, push: u.push }, transparent: true, depthTest: false, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
+    vertexShader: 'varying vec2 q;uniform float push;void main(){q=position.xy/.105;gl_Position=projectionMatrix*modelViewMatrix*vec4(position*(.35+.65*push),1.);}',
+    fragmentShader: `varying vec2 q;uniform float T,push;
+    void main(){
+      float r=length(q),core=smoothstep(1.06,.94,r); vec2 e=mat2(.94,.34,-.34,.94)*q; float front=smoothstep(.08,-.08,e.y); e.y*=6.2; float l=length(e),a=atan(e.y,e.x);
+      float streak=.72+.28*sin(l*8.-T*2.+a*2.)*sin(l*15.+a*3.-T*5.),disc=smoothstep(1.2,1.65,l)*exp(-(l-1.5)*.95)*smoothstep(5.2,3.,l)*streak*(1.-.5*e.x/max(l,.01));
+      float ring=exp(-pow((r-1.12)*8.5,2.))*1.15+exp(-max(r-1.,0.)*2.1)*.2*(1.-core); disc*=mix(1.-core,1.,front);
+      vec3 o=mix(vec3(1.,.42,.12),vec3(1.,.9,.72),clamp(disc*1.1,0.,1.))*disc*1.25+vec3(1.,.8,.55)*ring*mix(1.-core,1.,.15);
+      o*=smoothstep(6.1,4.,r); gl_FragColor=vec4(o,clamp(core+max(o.r,o.b)*.6,0.,1.))*push;
+      #include <colorspace_fragment>
+    }` })); hole.renderOrder = 3; hole.frustumCulled = false; world.add(hole);
 
   // Each section says which shape it wants. The shape then takes the space its words leave free.
   const read = () => $$('main [data-shape]').map(el => ({ el, say: el.querySelector(':scope>.say'), id: el.dataset.shape, s: +(el.dataset.s ?? 1), rx: +(el.dataset.rx ?? 0), ry: +(el.dataset.ry ?? 0), dim: +(el.dataset.dim ?? 1), top: 0, h: 1, at: null }));
@@ -210,7 +229,7 @@ async function run() {
   function tick() {
     requestAnimationFrame(tick);
     const raw = clock.getDelta(), dt = Math.min(raw, .034); ease(raw); now += dt; clockAge += dt; const k = 1 - Math.exp(-dt * 4), g = 1 - Math.exp(-dt * 2.6); y = scrollY;
-    ptr.x = mix(ptr.x, ptr.tx, k); ptr.y = mix(ptr.y, ptr.ty, k); u.mouse.value.x = mix(u.mouse.value.x, ptr.px, 1 - Math.exp(-dt * 10)); u.mouse.value.y = mix(u.mouse.value.y, ptr.py, 1 - Math.exp(-dt * 10)); u.push.value = calm ? 0 : mix(u.push.value, ptr.on, k);
+    ptr.x = mix(ptr.x, ptr.tx, k); ptr.y = mix(ptr.y, ptr.ty, k); u.mouse.value.x = mix(u.mouse.value.x, ptr.px, 1 - Math.exp(-dt * 18)); u.mouse.value.y = mix(u.mouse.value.y, ptr.py, 1 - Math.exp(-dt * 18)); u.push.value = calm ? 0 : mix(u.push.value, ptr.on && now_ && !loose(now_.id) && now_.dim ? 1 : 0, k); hole.position.set(u.mouse.value.x, u.mouse.value.y, 0); hole.visible = u.push.value > .01 || now < 1;
     if (!root.classList.contains('leaving') && stops.length) aimAt(stops[spotFor(y)]);
     if (!now_) return;
     // words leave softly as they scroll away, instead of sliding under the menu
